@@ -1,5 +1,6 @@
 ﻿using Shifter.Application.DTOs.Operations;
 using Shifter.Application.Interfaces.Repositories.Core;
+using Shifter.Application.Interfaces.Repositories.Customers;
 using Shifter.Application.Interfaces.Repositories.Operations;
 using Shifter.Application.Interfaces.Services.Locations;
 using Shifter.Application.Interfaces.Services.Operations;
@@ -8,9 +9,14 @@ using Shifter.Core.Entities.Operations;
 
 namespace Shifter.Application.Services.Operations;
 
-public class JobCommandService(IJobRepository jobRepository, IAddressHandler addressHandler, IUnitOfWork unitOfWork) : IJobCommandService
+public class JobCommandService(
+    IJobRepository jobRepository,
+    IClientRepository clientRepository,
+    IAddressHandler addressHandler, 
+    IUnitOfWork unitOfWork) : IJobCommandService
 {
     private readonly IJobRepository _jobRepository = jobRepository;
+    private readonly IClientRepository _clientRepository = clientRepository;
     private readonly IAddressHandler _addressHandler = addressHandler;
     private readonly IUnitOfWork _unitOfWork = unitOfWork;
 
@@ -21,6 +27,9 @@ public class JobCommandService(IJobRepository jobRepository, IAddressHandler add
 
         try
         {
+            if (jobDto.ClientId is { } clientId && !await _clientRepository.ExistsAsync(clientId, ct))
+                return ServiceResult<Guid>.Failure($"Client not found.");
+
             var job = Job.Create(
                 jobDto.ClientId,
                 jobDto.Title,

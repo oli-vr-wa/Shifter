@@ -2,6 +2,7 @@
 using NSubstitute;
 using Shifter.Application.DTOs.Operations;
 using Shifter.Application.Interfaces.Repositories.Core;
+using Shifter.Application.Interfaces.Repositories.Customers;
 using Shifter.Application.Interfaces.Repositories.Operations;
 using Shifter.Application.Interfaces.Services.Locations;
 using Shifter.Application.Services.Operations;
@@ -12,6 +13,7 @@ namespace Shifter.Test.Application.Services.Operations;
 public class JobCommandServiceTests
 {
     private readonly IJobRepository _jobRepository;
+    private readonly IClientRepository _clientRepository;
     private readonly IAddressHandler _addressHandler;
     private readonly IUnitOfWork _unitOfWork;
     private readonly JobCommandService _sut;
@@ -21,12 +23,13 @@ public class JobCommandServiceTests
     public JobCommandServiceTests()
     {
         _jobRepository = Substitute.For<IJobRepository>();
+        _clientRepository = Substitute.For<IClientRepository>();
         _addressHandler = Substitute.For<IAddressHandler>();
         _unitOfWork = Substitute.For<IUnitOfWork>();
 
         _unitOfWork.CommitAsync(Arg.Any<CancellationToken>()).Returns(1);
 
-        _sut = new JobCommandService(_jobRepository, _addressHandler, _unitOfWork);
+        _sut = new JobCommandService(_jobRepository, _clientRepository, _addressHandler, _unitOfWork);
         _clientId = Guid.NewGuid();
     }
 
@@ -46,6 +49,8 @@ public class JobCommandServiceTests
             DateTime.UtcNow.AddDays(7),
             null,
             null);
+
+        _clientRepository.ExistsAsync(_clientId, Arg.Any<CancellationToken>()).Returns(true);
 
         var result = await _sut.CreateAsync(jobDto);
 
@@ -81,6 +86,9 @@ public class JobCommandServiceTests
             DateTime.UtcNow.AddDays(7),
             null,
             null);
+
+        _clientRepository.ExistsAsync(Guid.Empty, Arg.Any<CancellationToken>()).Returns(false);
+
         var result = await _sut.CreateAsync(jobDto);
         result.IsSuccess.Should().BeFalse();
         _jobRepository.DidNotReceive().Add(Arg.Any<Job>());
@@ -107,6 +115,7 @@ public class JobCommandServiceTests
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().NotBe(Guid.Empty);
         _jobRepository.Received(1).Add(Arg.Any<Job>());
+        await _clientRepository.DidNotReceive().ExistsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).CommitAsync(Arg.Any<CancellationToken>());
     }
 
@@ -126,6 +135,8 @@ public class JobCommandServiceTests
             DateTime.UtcNow.AddDays(7),
             null,
             null);
+
+        _clientRepository.ExistsAsync(_clientId, Arg.Any<CancellationToken>()).Returns(true);
 
         var result = await _sut.CreateAsync(jobDto);
 
