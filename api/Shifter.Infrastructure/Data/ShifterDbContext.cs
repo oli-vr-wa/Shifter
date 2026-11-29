@@ -87,16 +87,31 @@ public class ShifterDbContext : IdentityDbContext<User, IdentityRole<Guid>, Guid
         }
     }
 
+    /// <summary>
+    /// Applies multi-tenancy rules before saving changes to the database. 
+    /// It ensures that all entities implementing IMultiTenant have the correct CompanyId set and prevents cross-tenant writes.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Thrown when no tenant is resolved or a cross-tenant write is attempted.</exception>
     private void ApplyMultiTenancy()
     {
-        var companyId = _tenantService.GetCompanyId();
+        // Get all entries that implement IMultiTenant and are being added, modified, or deleted
+        var entries = ChangeTracker.Entries<IMultiTenant>()
+            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            .ToList();
+        if (entries.Count == 0) return;
 
-        foreach (var entry in ChangeTracker.Entries<IMultiTenant>())
+        // Get the current company ID from the tenant service
+        var companyId = _tenantService.GetCompanyId();
+        if (companyId == Guid.Empty)
+            throw new InvalidOperationException("No tenant resolved; refusing to save tenant scoped data.");
+
+        // Ensure that all entries being added or modified have the correct CompanyId
+        foreach (var entry in entries)
         {
-            if (entry.State == EntityState.Added && companyId != Guid.Empty)
-            {
+            if (entry.State == EntityState.Added)
                 entry.Entity.CompanyId = companyId;
-            }
+            else if (entry.Entity.CompanyId != companyId)
+                throw new InvalidOperationException("Cross-tenant write blocked");
         }
     }
 

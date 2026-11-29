@@ -5,6 +5,14 @@ namespace Shifter.Application.Interfaces.Repositories.Customers;
 public interface IClientRepository
 {
     /// <summary>
+    /// Checks if a Client exists in the repository by its unique identifier asynchronously.
+    /// </summary>
+    /// <param name="clientId">The unique identifier of the Client to check.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains true if the Client exists; otherwise, false.</returns>
+    Task<bool> ExistsAsync(Guid clientId, CancellationToken ct);
+
+    /// <summary>
     /// Retrieves a Client by its unique identifier asynchronously.
     /// </summary>
     /// <param name="clientId">The unique identifier of the Client to retrieve.</param>

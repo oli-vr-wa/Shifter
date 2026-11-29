@@ -10,29 +10,24 @@ public class ClientRepository(ShifterDbContext dbContext) : IClientRepository
     private readonly ShifterDbContext _dbContext = dbContext;
 
     /// <inheritdoc />
-    public void Add(Client client)
-    {
-        _dbContext.Clients.Add(client);
-    }
+    public async Task<bool> ExistsAsync(Guid clientId, CancellationToken ct) => await _dbContext.Clients.AnyAsync(c => c.Id == clientId, ct);
 
     /// <inheritdoc />
-    public async Task<IEnumerable<Client>> GetAllAsync(CancellationToken ct = default)
-    {
-        return await _dbContext.Clients.ToListAsync(ct);
-    }
+    public void Add(Client client) => _dbContext.Clients.Add(client);
+    
 
     /// <inheritdoc />
-    public async Task<Client?> GetByIdAsync(Guid clientId, CancellationToken ct = default)
-    {
-        return await _dbContext.Clients
+    public async Task<IEnumerable<Client>> GetAllAsync(CancellationToken ct = default) => await _dbContext.Clients.ToListAsync(ct);    
+
+    /// <inheritdoc />
+    public async Task<Client?> GetByIdAsync(Guid clientId, CancellationToken ct = default) =>    
+        await _dbContext.Clients
             .Include(c => c.Address)
             .Include(c => c.Contacts)
             .FirstOrDefaultAsync(c => c.Id == clientId, ct);
-    }
+    
 
     /// <inheritdoc />
-    public IQueryable<Client> GetQueryable()
-    {
-        return _dbContext.Clients.AsQueryable();
-    }
+    public IQueryable<Client> GetQueryable() => _dbContext.Clients.AsQueryable();
+    
 }
