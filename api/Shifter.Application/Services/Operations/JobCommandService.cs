@@ -50,9 +50,11 @@ public class JobCommandService(
             }
 
             _jobRepository.Add(job);
-            await _unitOfWork.CommitAsync(ct);
+            var saved = await _unitOfWork.CommitAsync(ct);
 
             await transaction.CommitAsync(ct);
+
+            var savedJob = await _jobRepository.GetByIdAsync(job.Id, ct);
 
             return ServiceResult<Guid>.Success(job.Id);
         }
