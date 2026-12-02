@@ -4,7 +4,7 @@ using Shifter.Core.Entities.Tenant;
 
 namespace Shifter.Core.Entities.Identity;
 
-public class User : IdentityUser<Guid>, IMultiTenant
+public class User : IdentityUser<Guid>
 {
     public Role Role { get; set; } = Role.Employee;
 

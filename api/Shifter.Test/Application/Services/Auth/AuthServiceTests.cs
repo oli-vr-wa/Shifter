@@ -12,6 +12,7 @@ using Shifter.Application.Interfaces.Repositories.Core;
 using Shifter.Application.Interfaces.Repositories.HumanResources;
 using Shifter.Application.Interfaces.Repositories.Identity;
 using Shifter.Application.Interfaces.Services.Emails;
+using Shifter.Application.Interfaces.Tenant;
 using Shifter.Application.Interfaces.Tenant.Handlers;
 using Shifter.Application.Services.Auth;
 using Shifter.Core.Entities.HumanResources;
@@ -32,6 +33,7 @@ public class AuthServiceTests
     private readonly IDbContextTransaction _transaction;
     private readonly IUserRepository _userRepository;
     private readonly UserManager<User> _userManager;
+    private readonly ITenantService _tenantService;
     private readonly IConfiguration _configuration;
     private readonly AuthService _sut;
 
@@ -44,6 +46,7 @@ public class AuthServiceTests
         _unitOfWork = Substitute.For<IUnitOfWork>();
         _transaction = Substitute.For<IDbContextTransaction>();
         _userRepository = Substitute.For<IUserRepository>();
+        _tenantService = Substitute.For<ITenantService>();
 
         _configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -77,6 +80,7 @@ public class AuthServiceTests
         _sut = new AuthService(
             _userManager,
             _configuration,
+            _tenantService,
             _userRepository,
             _companyRepository,
             _employeeRepository,
@@ -181,12 +185,13 @@ public class AuthServiceTests
     public async Task ConfirmEmailAsync_WhenUserNotFound_ReturnsFailedIdentityResult()
     {
         var userId = Guid.NewGuid();
-        _userRepository.GetUserByIdAsync(userId, Arg.Any<CancellationToken>()).Returns((User?)null);
+        var companyId = Guid.NewGuid();
+        _userRepository.GetUserByIdAndCompanyIdAsync(userId, companyId, Arg.Any<CancellationToken>()).Returns((User?)null);
 
         var result = await _sut.ConfirmEmailAsync(userId, "token-value", CancellationToken.None);
 
         result.Succeeded.Should().BeFalse();
-        result.Errors.Should().ContainSingle(error => error.Description == "User not found.");
+        result.Errors.Should().ContainSingle(e => e.Description.Contains("Invalid or expired"));
     }
 
     [Fact]
@@ -223,6 +228,7 @@ public class AuthServiceTests
             .Returns(true);
         _userManager.GetTwoFactorEnabledAsync(user).Returns(false);
         _userManager.SetTwoFactorEnabledAsync(user, true).Returns(IdentityResult.Success);
+        _tenantService.GetCurrentUserId().Returns(user.Id); // Assuming the current user is the same as the one being verified
 
         var token = await _sut.VerifyMfaAndGenerateTokenAsync(user.Id.ToString(), "123456");
 
@@ -259,9 +265,11 @@ public class AuthServiceTests
     public async Task GetCurrentUserAsync_WhenUserExists_ReturnsMappedUserResponse()
     {
         var userId = Guid.NewGuid();
+        var companyId = Guid.NewGuid();
         var user = new User
         {
             Id = userId,
+            CompanyId = companyId,
             Email = "jane@example.com",
             EmployeeProfile = new UserProfile
             {
@@ -270,9 +278,11 @@ public class AuthServiceTests
             }
         };
 
-        _userRepository.GetUserByIdAsync(userId, Arg.Any<CancellationToken>()).Returns(user);
+        _userRepository.GetUserByIdAndCompanyIdAsync(userId, companyId, Arg.Any<CancellationToken>()).Returns(user);
+        _tenantService.GetCompanyId().Returns(companyId);
+        _tenantService.GetCurrentUserId().Returns(userId);
 
-        var result = await _sut.GetCurrentUserAsync(userId, CancellationToken.None);
+        var result = await _sut.GetCurrentUserAsync(CancellationToken.None);
 
         result.Should().NotBeNull();
         result!.Id.Should().Be(userId);

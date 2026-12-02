@@ -10,6 +10,7 @@ using Shifter.Application.Interfaces.Repositories.HumanResources;
 using Shifter.Application.Interfaces.Repositories.Identity;
 using Shifter.Application.Interfaces.Repositories.Tenant;
 using Shifter.Application.Interfaces.Services.Emails;
+using Shifter.Application.Interfaces.Tenant;
 using Shifter.Application.Interfaces.Tenant.Handlers;
 using Shifter.Core.Entities.HumanResources;
 using Shifter.Core.Entities.Identity;
@@ -23,6 +24,7 @@ namespace Shifter.Application.Services.Auth;
 public class AuthService(
     UserManager<User> userManager, 
     IConfiguration configuration,
+    ITenantService tenantService,
     IUserRepository userRepository,
     ICompanyRepository companyRepository,
     IEmployeeRepository employeeRepository,
@@ -32,6 +34,7 @@ public class AuthService(
 {
     private readonly UserManager<User> _userManager = userManager;
     private readonly IConfiguration _configuration = configuration;
+    private readonly ITenantService _tenantService = tenantService;
     private readonly IUserRepository _userRepository = userRepository;
     private readonly ICompanyRepository _companyRepository = companyRepository;
     private readonly IEmployeeRepository _employeeRepository = employeeRepository;
@@ -56,6 +59,7 @@ public class AuthService(
             };
             _companyRepository.Add(company);
             await _unitOfWork.CommitAsync();
+            _tenantService.UseCompanyId(company.Id); // Set the company ID for the current context
 
             // Create the UserProfile for the user
             var userProfile = new UserProfile
@@ -115,12 +119,46 @@ public class AuthService(
     /// <inheritdoc />
     public async Task<IdentityResult> ConfirmEmailAsync(Guid userId, string token, CancellationToken ct = default)
     {
-        var user = await _userRepository.GetUserByIdAsync(userId, ct);
-        if (user == null) return IdentityResult.Failed(new IdentityError { Description = "User not found." });
+        var invalid = IdentityResult.Failed(new IdentityError { Description = "Invalid or expired confirmation link." });
+
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user == null) return invalid;
 
         var cleanToken = token.Replace(" ", "+");
         var result = await _userManager.ConfirmEmailAsync(user, cleanToken);
-        return result;
+
+        return result.Succeeded ? result : invalid;
+    }
+
+    /// <inheritdoc />
+    public async Task<LoginResult> LoginAsync(string email, string password)
+    {
+        var user = await _userRepository.GetUserByEmailForAuthAsync(email);
+        if (user is null) return new LoginResult(LoginOutcome.InvalidCredentials);
+
+        if (await _userManager.IsLockedOutAsync(user)) 
+            return new LoginResult(LoginOutcome.LockedOut);
+
+        if (!await _userManager.CheckPasswordAsync(user, password))
+        {
+            await _userManager.AccessFailedAsync(user);  // Increment access failed count
+            return new LoginResult(LoginOutcome.InvalidCredentials);
+        }
+        await _userManager.ResetAccessFailedCountAsync(user); // Reset access failed count on successful login
+
+        if (!user.EmailConfirmed)
+            return new LoginResult(LoginOutcome.EmailNotConfirmed);
+
+        var twoFactorEnabled = await _userManager.GetTwoFactorEnabledAsync(user);
+        string? key = null, qr = null;
+        if (!twoFactorEnabled)
+        {
+            await _userManager.ResetAuthenticatorKeyAsync(user);
+            key = await _userManager.GetAuthenticatorKeyAsync(user);
+            qr = GenerateQrCodeUri(user, key);
+        }
+
+        return new(LoginOutcome.MfaRequired, GenerateMfaToken(user), !twoFactorEnabled, key, qr);
     }
 
     /// <inheritdoc />
@@ -136,8 +174,10 @@ public class AuthService(
     /// <inheritdoc />
     public async Task<string?> VerifyMfaAndGenerateTokenAsync(string userIdStr, string code)
     {
+        var currentUserId = _tenantService.GetCurrentUserId();  // Ensure the current user is verified
+
         var user = await _userManager.FindByIdAsync(userIdStr);
-        if (user == null) return null;
+        if (user == null || user.Id != currentUserId) return null;
         
         var isValid = await _userManager.VerifyTwoFactorTokenAsync(user, TokenOptions.DefaultAuthenticatorProvider, code);
 
@@ -194,7 +234,7 @@ public class AuthService(
     }
 
     /// <inheritdoc />
-    public async Task<string?> GenerateQrCodeUri(User user, string? unformattedKey)
+    public string? GenerateQrCodeUri(User user, string? unformattedKey)
     {
         if (user == null) throw new ArgumentNullException(nameof(user));
 
@@ -215,14 +255,19 @@ public class AuthService(
     }
     
     /// <inheritdoc />
-    public async Task<UserResponse?> GetCurrentUserAsync(Guid id, CancellationToken ct = default)
+    public async Task<UserResponse?> GetCurrentUserAsync(CancellationToken ct = default)
     {
-        var user = await _userRepository.GetUserByIdAsync(id, ct);
-        if (user == null) return null;
+        var userId = _tenantService.GetCurrentUserId();
+        var companyId = _tenantService.GetCompanyId();
+        if (userId == Guid.Empty || companyId == Guid.Empty) return null;
+
+        var user = await _userRepository.GetUserByIdAndCompanyIdAsync(userId, companyId, ct);
+        if (user?.EmployeeProfile is not { } profile) return null;
+
         return new UserResponse(
             user.Id,
-            user.EmployeeProfile!.FirstName,
-            user.EmployeeProfile.LastName,
+            profile.FirstName,
+            profile.LastName,
             user.Email!
         );
     }

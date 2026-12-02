@@ -25,6 +25,14 @@ public interface IAuthService
     Task<IdentityResult> ConfirmEmailAsync(Guid userId, string token, CancellationToken ct = default);
 
     /// <summary>
+    /// Attempts to log in a user with the provided email and password, returning a LoginResult indicating the outcome of the login attempt. 
+    /// </summary>
+    /// <param name="email">The email of the user attempting to log in.</param>
+    /// <param name="password">The password of the user attempting to log in.</param>
+    /// <returns>A LoginResult indicating the outcome of the login attempt.</returns>
+    Task<LoginResult> LoginAsync(string email, string password);
+
+    /// <summary>
     /// Validates the user credentials and returns the user if valid, otherwise returns null.
     /// </summary>
     /// <param name="email">The email of the user.</param>
@@ -60,7 +68,7 @@ public interface IAuthService
     /// <param name="user">The user for whom to generate the QR code URI.</param>
     /// <param name="unformattedKey">The unformatted key to use for generating the QR code URI.</param>
     /// <returns>The generated QR code URI if successful, otherwise null.</returns>
-    Task<string?> GenerateQrCodeUri(User user, string? unformattedKey);
+    string? GenerateQrCodeUri(User user, string? unformattedKey);
 
     /// <summary>
     /// Retrieves the authenticator key for the specified user, which can be used for setting up multi-factor authentication (MFA) in an authenticator app.
@@ -82,5 +90,5 @@ public interface IAuthService
     /// <param name="userId">The ID of the user for whom to retrieve the information.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The user response DTO.</returns>
-    Task<UserResponse?> GetCurrentUserAsync(Guid userId, CancellationToken ct = default);
+    Task<UserResponse?> GetCurrentUserAsync(CancellationToken ct = default);
 }

@@ -23,7 +23,7 @@ public static class DependencyInjection
         return services;
     }
 
-    private static void ConfigureAuditLogging()
+    public static void ConfigureAuditLogging()
     {
         // Tell Audit.NET to ignore the AuditLog entity
         Audit.EntityFramework.Configuration.Setup()

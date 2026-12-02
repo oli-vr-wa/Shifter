@@ -4,16 +4,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
 using Shifter.API.Endpoints;
-using Shifter.Application.Interfaces.Repositories.Core;
-using Shifter.Application.Interfaces.Services.Emails;
 using Shifter.Core.Entities.Identity;
-using Shifter.Infrastructure;
 using Shifter.Infrastructure.Data;
-using Shifter.Infrastructure.Data.Seed;
-using Shifter.Infrastructure.Repositories.Core;
-using Shifter.Infrastructure.Services;
 using Shifter.API.Handlers;
 using Microsoft.AspNetCore.Authorization;
+using Shifter.API;
+using Shifter.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,22 +29,9 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
 // Dependency Injection 
-builder.Services.Scan(scan => scan
-    .FromAssemblies(
-        typeof(Shifter.Application.AssemblyReference).Assembly,
-        typeof(Shifter.Infrastructure.AssemblyReference).Assembly)
-    .AddClasses(classes => classes.Where(type =>
-        (type.Name.EndsWith("Service") && type.Name != "EmailService") ||
-        type.Name.EndsWith("Repository") ||
-        type.Name.EndsWith("Handler")))
-    .AsImplementedInterfaces()
-    .WithScopedLifetime());
-
+builder.Services.AddShifterServices();
+builder.Services.AddShifterEmailService();
 builder.Services.AddInfrastructureServices();
-
-builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-builder.Services.AddTransient<IEmailService, EmailService>();
-builder.Services.AddTransient<IEmailSender<IdentityUser>, IdentityEmailSender>();
 
 builder.Services.AddHttpContextAccessor();
 

@@ -7,10 +7,16 @@ namespace Shifter.Application.Services.Tenant;
 public class TenantService(IHttpContextAccessor httpContextAccessor) : ITenantService
 {
     private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
+    private Guid? _companyIdOverride;
+
+    public void UseCompanyId(Guid companyId) => _companyIdOverride = companyId;
+    
 
     /// <inheritdoc />
     public Guid GetCompanyId()
     {
+        if (_companyIdOverride is { } id) return id;
+
         var user = _httpContextAccessor.HttpContext?.User;
         var companyIdClaim = user?.FindFirst("CompanyId")?.Value;
 

@@ -44,7 +44,19 @@ public class ShifterDbContext : IdentityDbContext<User, IdentityRole<Guid>, Guid
     public DbSet<WorkEvent> WorkEvents { get; set; }
     public DbSet<WorkEventHistory> WorkEventHistories { get; set; }
     public DbSet<Address> Addresses { get; set; }
-    
+
+    /// <summary>
+    /// Gets the current tenant ID from the tenant service. Throws an InvalidOperationException if no tenant is resolved.
+    /// </summary>
+    /// <returns>The current tenant ID.</returns>
+    /// <exception cref="InvalidOperationException"></exception>
+    private Guid CurrentTenantId()
+    {
+        var id = _tenantService.GetCompanyId();
+        if (id == Guid.Empty)
+            throw new InvalidOperationException("No tenant resolved; refusing to query tenant scoped data.");
+        return id;
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -75,7 +87,7 @@ public class ShifterDbContext : IdentityDbContext<User, IdentityRole<Guid>, Guid
                 // Create an expression to access the CompanyId property
                 var propertyAccess = Expression.Property(parameter, nameof(IMultiTenant.CompanyId));
                 // Capture the current company ID from the tenant service using a lambda expression to ensure it's evaluated with every query
-                Expression<Func<Guid>> tenantIdExpression = () => _tenantService.GetCompanyId();
+                Expression<Func<Guid>> tenantIdExpression = () => CurrentTenantId();
                 var tenantIdValue = tenantIdExpression.Body;
                 // Create an equality expression comparing the CompanyId property to the current company ID
                 var equality = Expression.Equal(propertyAccess, tenantIdValue);
