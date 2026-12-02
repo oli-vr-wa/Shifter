@@ -46,26 +46,22 @@ public static class AuthEndpoints
     {
         context.Response.Cookies.Delete("accessToken"); // Clear any existing token
 
-        var user = await authService.ValidateUserAsync(request.Email, request.Password);
-        if (user == null)
+        var result = await authService.LoginAsync(request.Email, request.Password);
+
+        return result.Outcome switch
         {
-            return Results.Unauthorized();
-        }
-
-        bool isTwoFactorEnabled = await authService.IsTwoFactorEnabledAsync(user);
-        bool isSetupRequired = !isTwoFactorEnabled;
-        var unformattedKey = await authService.GetAuthenticatorKeyAsync(user, isTwoFactorEnabled);        
-        var qrCodeUri = await authService.GenerateQrCodeUri(user, unformattedKey);
-        var mfaToken = authService.GenerateMfaToken(user);
-
-        return Results.Ok(new 
-        { 
-            RequiresMfa = true, 
-            MfaToken = mfaToken,
-            SetupRequired = isSetupRequired,
-            ManualEntryKey = isTwoFactorEnabled ? null : unformattedKey,
-            QrCodeUri = qrCodeUri
-        });
+            LoginOutcome.MfaRequired => Results.Ok(new
+            {
+                RequiresMfa = true,
+                result.MfaToken,
+                result.SetupRequired,
+                result.ManualEntryKey,
+                result.QrCodeUri
+            }),
+            LoginOutcome.EmailNotConfirmed => Results.Json(new { isEmailConfirmed = false }, statusCode: StatusCodes.Status403Forbidden),
+            LoginOutcome.LockedOut => Results.StatusCode(StatusCodes.Status429TooManyRequests),
+            _ => Results.Unauthorized()
+        };
     }
 
     private static async Task<IResult> VerifyMfaAsync([FromBody] MfaRequest request, ClaimsPrincipal userPrincipal, IAuthService authService, HttpContext context)
@@ -84,24 +80,15 @@ public static class AuthEndpoints
         var cookieOptions = authService.ConfigureCookieOptions();
         context.Response.Cookies.Append("accessToken", finalToken, cookieOptions);
 
-        var user = await authService.GetCurrentUserAsync(Guid.Parse(userIdStr));
+        var user = await authService.GetCurrentUserAsync();
 
         return Results.Ok(user);
     }
 
     private static async Task<IResult> GetCurrentUserAsync(ClaimsPrincipal userPrincipal, IAuthService authService, CancellationToken ct)
     {
-        var userIdStr = userPrincipal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (string.IsNullOrEmpty(userIdStr)) return Results.Unauthorized();
-
-        var userId = Guid.Parse(userIdStr);
-        if (userId == Guid.Empty) return Results.Unauthorized();
-
-        var user = await authService.GetCurrentUserAsync(userId, ct);
-        
-        if (user == null) return Results.Unauthorized();
-
-        return Results.Ok(user);
+        var user = await authService.GetCurrentUserAsync(ct);
+        return user is null ? Results.Unauthorized() : Results.Ok(user);
     }
 
     private static IResult Logout(HttpContext context)

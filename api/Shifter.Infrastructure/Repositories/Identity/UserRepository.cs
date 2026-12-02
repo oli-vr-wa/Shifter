@@ -18,11 +18,10 @@ public class UserRepository(ShifterDbContext context) : IUserRepository
     }
 
     /// <inheritdoc />
-    public async Task<User?> GetUserByIdAsync(Guid userId, CancellationToken ct = default)
+    public async Task<User?> GetUserByIdAndCompanyIdAsync(Guid userId, Guid companyId, CancellationToken ct = default)
     {
         return await _context.Users
-            .IgnoreQueryFilters()
             .Include(u => u.EmployeeProfile)
-            .FirstOrDefaultAsync(u => u.Id == userId, ct);
+            .FirstOrDefaultAsync(u => u.Id == userId && u.CompanyId == companyId, ct);
     }
 }

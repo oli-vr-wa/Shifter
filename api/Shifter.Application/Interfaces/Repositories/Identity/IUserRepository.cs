@@ -9,6 +9,7 @@ public interface IUserRepository
     /// This is used for login and password reset scenarios where the query needs to skip the tenant filter as user not logged in yet.
     /// </summary>
     /// <param name="email">The email of the user to retrieve.</param>
+    /// <param name="ct">The token that cancels the operation.</param>
     /// <returns>The user if found; otherwise, null.</returns>
     Task<User?> GetUserByEmailForAuthAsync(string email, CancellationToken ct = default);
 
@@ -16,6 +17,8 @@ public interface IUserRepository
     /// Gets a user by their unique identifier (userId).
     /// </summary>
     /// <param name="userId">The unique identifier of the user to retrieve.</param>
+    /// <param name="companyId">The unique identifier of the company the user belongs to.</param>
+    /// <param name="ct">The token that cancels the operation.</param>
     /// <returns>The user if found; otherwise, null.</returns>
-    Task<User?> GetUserByIdAsync(Guid userId, CancellationToken ct = default);
+    Task<User?> GetUserByIdAndCompanyIdAsync(Guid userId, Guid companyId, CancellationToken ct = default);
 }

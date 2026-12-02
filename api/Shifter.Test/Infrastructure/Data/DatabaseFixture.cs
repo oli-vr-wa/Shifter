@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 using Shifter.Application.Interfaces.Tenant;
+using Shifter.Infrastructure;
 using Shifter.Infrastructure.Data;
 using Testcontainers.PostgreSql;
 
@@ -10,9 +11,12 @@ public class DatabaseFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18").Build();
 
+    public string ConnectionString => _container.GetConnectionString();
+
     public async Task InitializeAsync()
     {
         await _container.StartAsync();
+        DependencyInjection.ConfigureAuditLogging();
         await using var context = CreateContext(Guid.NewGuid());
         await context.Database.MigrateAsync();
     }
