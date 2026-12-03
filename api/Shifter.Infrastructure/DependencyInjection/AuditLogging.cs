@@ -12,9 +12,9 @@ using System.Net.NetworkInformation;
 using System.Text;
 using System.Text.Json;
 
-namespace Shifter.Infrastructure;
+namespace Shifter.Infrastructure.DependencyInjection;
 
-public static class DependencyInjection
+public static class AuditLogging
 {
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services)
     {

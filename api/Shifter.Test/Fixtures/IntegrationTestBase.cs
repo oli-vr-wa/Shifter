@@ -4,10 +4,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
-using Shifter.API;
 using Shifter.Application.Interfaces.Services.Emails;
 using Shifter.Core.Entities.Identity;
 using Shifter.Infrastructure.Data;
+using Shifter.Infrastructure.DependencyInjection;
 using Shifter.Test.Infrastructure.Data;
 using System.Security.Claims;
 

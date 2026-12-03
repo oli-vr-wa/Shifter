@@ -1,12 +1,13 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 using Shifter.Application.Interfaces.Repositories.Core;
 using Shifter.Application.Interfaces.Services.Emails;
 using Shifter.Infrastructure.Repositories.Core;
 using Shifter.Infrastructure.Services;
 
-namespace Shifter.API;
+namespace Shifter.Infrastructure.DependencyInjection;
 
-public static class ServiceRegistration
+public static class ServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the Shifter services, repositories, and other dependencies into the provided IServiceCollection.
@@ -22,9 +23,9 @@ public static class ServiceRegistration
             .AddClasses(classes => classes.Where(type =>
                 (type.Name.EndsWith("Service") && type.Name != "EmailService") ||
                 type.Name.EndsWith("Repository") ||
-                type.Name.EndsWith("Handler")))
+                type.Name.EndsWith("Handler") || type.Name.EndsWith("Issuer")))
             .AsImplementedInterfaces()
-            .WithScopedLifetime());        
+            .WithScopedLifetime());
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 

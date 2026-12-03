@@ -1,30 +1,16 @@
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-using Serilog;
 using Shifter.API.Endpoints;
-using Shifter.Core.Entities.Identity;
 using Shifter.Infrastructure.Data;
 using Shifter.API.Handlers;
-using Microsoft.AspNetCore.Authorization;
-using Shifter.API;
-using Shifter.Infrastructure;
+using Shifter.Infrastructure.Auth;
+using Shifter.Infrastructure.DependencyInjection;
+using Shifter.API.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add Errors Logger
-builder.Host.UseSerilog((context, services, configuration) => configuration
-   .ReadFrom.Configuration(context.Configuration)
-   .WriteTo.Console()
-   .WriteTo.File(
-        path: "Logs/error-log-.txt",
-        rollingInterval: RollingInterval.Day,
-        retainedFileCountLimit: 30,
-        restrictedToMinimumLevel: Serilog.Events.LogEventLevel.Error
-    )
-);
-
+builder.Host.UseShifterLogging();
+// Middleware for handling exceptions 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
@@ -32,72 +18,19 @@ builder.Services.AddProblemDetails();
 builder.Services.AddShifterServices();
 builder.Services.AddShifterEmailService();
 builder.Services.AddInfrastructureServices();
+builder.Services.AddShifterJwt(builder.Configuration);
 
 builder.Services.AddHttpContextAccessor();
 
-builder.Services.AddIdentity<User, IdentityRole<Guid>>(options =>
-{
-    options.Password.RequireDigit = true;
-    options.Password.RequireLowercase = true;
-    options.Password.RequireUppercase = true;
-    options.Password.RequireNonAlphanumeric = true;
-    options.Password.RequiredLength = 10;
-    options.User.RequireUniqueEmail = true;
-})
-.AddEntityFrameworkStores<ShifterDbContext>()
-.AddDefaultTokenProviders();
+// Identity Configuration
+builder.Services.AddShifterIdentity();
 
-// Database & Identity Configuration
+// Database Configuration
 builder.Services.AddDbContext<ShifterDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Athentication & JWT Configuration
-var jwtSecret = builder.Configuration["Jwt:Secret"];
-if (string.IsNullOrEmpty(jwtSecret)) throw new InvalidOperationException("JWT secret is not configured.");
-
-builder.Services.AddAuthentication(options =>
-{
-    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-})
-.AddJwtBearer(options =>
-{
-    options.TokenValidationParameters = new TokenValidationParameters
-    {
-        ValidateIssuer = true,
-        ValidateAudience = true,
-        ValidateLifetime = true,
-        ValidateIssuerSigningKey = true,
-        ValidIssuer = builder.Configuration["Jwt:Issuer"],
-        ValidAudience = builder.Configuration["Jwt:Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(jwtSecret))
-    };
-    options.Events = new JwtBearerEvents
-    {
-        OnMessageReceived = context =>
-        {
-            if (context.Request.Cookies.TryGetValue("accessToken", out var token))
-            {
-                context.Token = token;
-            }
-            return Task.CompletedTask;
-        }
-    };
-});
-
-builder.Services.AddAuthorization(options => 
-{ 
-    options.AddPolicy("MfaPendingOnly", policy => policy.RequireClaim("stage", "mfa_verification"));
-
-    // Default policy requires users to be fully authenticated this avoids using MFA token anywhere else in the application
-    var fullyAthenticatedPolicy = new AuthorizationPolicyBuilder()
-        .RequireAuthenticatedUser()
-        .RequireClaim("stage", "fully_authenticated")
-        .Build();
-    
-    options.DefaultPolicy = fullyAthenticatedPolicy;
-    options.FallbackPolicy = fullyAthenticatedPolicy;
-});
+// Add Authentication Configuration
+builder.Services.AddShifterAuthentication();
 
 // Add endpoints
 builder.Services.AddEndpointsApiExplorer();
@@ -123,7 +56,7 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapGroup("/api/identity").MapIdentityApi<IdentityUser>();
+//app.MapGroup("/api/identity").MapIdentityApi<IdentityUser>();
 app.MapAuthEndpoints();
 app.MapEmployeesEndpoints();
 app.MapSchedulerEndpoints();

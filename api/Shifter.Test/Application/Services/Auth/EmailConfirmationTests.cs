@@ -18,6 +18,6 @@ public class EmailConfirmationTests(DatabaseFixture db) : AuthServiceIntegration
     [Fact]
     public async Task ConfirmEmail_ForUnknownUser_Fails()
     {
-        (await Auth(a => a.ConfirmEmailAsync(Guid.NewGuid(), "x"))).Succeeded.Should().BeFalse();
+        (await Register(a => a.ConfirmEmailAsync(Guid.NewGuid(), "x"))).Succeeded.Should().BeFalse();
     }
 }

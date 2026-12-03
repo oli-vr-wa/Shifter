@@ -1,8 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 using Shifter.Application.Interfaces.Tenant;
-using Shifter.Infrastructure;
 using Shifter.Infrastructure.Data;
+using Shifter.Infrastructure.DependencyInjection;
 using Testcontainers.PostgreSql;
 
 namespace Shifter.Test.Infrastructure.Data;
@@ -16,7 +16,7 @@ public class DatabaseFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _container.StartAsync();
-        DependencyInjection.ConfigureAuditLogging();
+        AuditLogging.ConfigureAuditLogging();
         await using var context = CreateContext(Guid.NewGuid());
         await context.Database.MigrateAsync();
     }
