@@ -61,7 +61,7 @@ export default function LoginPage() {
                 ) : currentView === 'registrationCompleted' ? (
                     <RegistrationCompleted />
                 ) : currentView === 'twoFactorAuth' && loginResponse ? (
-                    <TwoFactorAuthForm onSuccess={() => navigate('/dashboard')} loginResponse={loginResponse} />
+                    <TwoFactorAuthForm onSuccess={() => navigate('/dashboard')} onSessionExpired={() => setCurrentView('login')} loginResponse={loginResponse} />
                 ) : (
                     <div className="text-center text-gray-600 text-sm">Forgot Password functionality is not implemented yet.</div>
                 )}
