@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { LoginResponse } from "../types";
 import { QRCode } from "react-qr-code";
 import { Button, FormField } from "@/components";
@@ -8,14 +7,15 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { authService } from "../api/auth.service";
 import { useMutation } from "@tanstack/react-query";
 import { useAuth } from "../hooks/AuthContext";
+import { toMfaError } from "../utils/mfa-errors";
 
 interface TwoFactorAuthFormProps {
     onSuccess: () => void;
+    onSessionExpired: () => void; // Parent to return to login form if session expired
     loginResponse: LoginResponse;
 }
 
-export const TwoFactorAuthForm = ({ onSuccess, loginResponse }: TwoFactorAuthFormProps) => {
-    const [error, setError] = useState<string | null>(null);
+export const TwoFactorAuthForm = ({ onSuccess, onSessionExpired, loginResponse }: TwoFactorAuthFormProps) => {
     const { setAuthUser } = useAuth();
 
     const defaultFormData: TwoFactorAuthenticationRequest = {
@@ -34,7 +34,14 @@ export const TwoFactorAuthForm = ({ onSuccess, loginResponse }: TwoFactorAuthFor
             onSuccess();
         },
         onError: (error: any) => {
-            setError(error instanceof Error ? error.message : String(error));
+            const { code, message } = toMfaError(error);
+
+            if (code === 'session_expired' && onSessionExpired) {
+                onSessionExpired();
+                return;
+            }
+            form.setError('root', { type: 'server', message });
+            form.resetField('code'); // Clear the code field on error
         }
     });
 
@@ -78,7 +85,10 @@ export const TwoFactorAuthForm = ({ onSuccess, loginResponse }: TwoFactorAuthFor
                 <Button type="submit">
                     {isPending ? 'Verifying...' : 'Verify Code'}
                 </Button>
-                {error && <p className="text-red-500 text-sm mt-2">{error}</p>} 
+
+                {form.formState.errors.root && (
+                    <p className="text-red-500 text-sm">{form.formState.errors.root.message}</p>
+                )} 
             </form>
         </div>
     );

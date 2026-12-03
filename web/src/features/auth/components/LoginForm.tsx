@@ -6,6 +6,7 @@ import { type LoginRequest, loginRequestSchema } from "../types";
 import type { LoginResponse } from "../types";
 import { FormField, Button, Link } from "@/components"; 
 import type { AxiosError } from 'axios';
+import { toLoginError } from '../utils/login-errors';
 
 interface LoginFormProps {
     onSuccess: (response: LoginResponse) => void;
@@ -28,11 +29,9 @@ export const LoginForm = ({ onSuccess, onClickForgotPassword, onClickRegister }:
     const { mutate: loginMutation, isPending } = useMutation({
         mutationFn: (data: LoginRequest) => authService.login(data),
         onSuccess: (response: LoginResponse) => onSuccess(response),
-        onError: (error: AxiosError<{message?: string } | string>) => {
-            const errorMessage = typeof error.response?.data === 'string'
-                ? error.response.data
-                : error.response?.data?.message || 'Invalid email or password.';
-            form.setError('root', { type: 'server', message: errorMessage }); 
+        onError: (error: AxiosError<{ message?: string } | string>) => {
+            const { message } = toLoginError(error);
+            form.setError('root', { type: 'server', message }); 
         }
     });
 
@@ -69,6 +68,10 @@ export const LoginForm = ({ onSuccess, onClickForgotPassword, onClickRegister }:
                 <Button type="submit" disabled={isPending} >
                     {isPending ? 'Logging in...' : 'Login'}
                 </Button>
+
+                {form.formState.errors.root && (
+                    <p className="text-red-500 text-sm">{form.formState.errors.root.message}</p>
+                )}
 
             </form>
             
