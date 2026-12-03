@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using Shifter.Application.DTOs.Identity;
+using Shifter.Application.Interfaces.Auth;
 using Shifter.Application.Interfaces.Repositories.CompanyRepos;
 using Shifter.Application.Interfaces.Repositories.Core;
 using Shifter.Application.Interfaces.Repositories.HumanResources;
@@ -35,7 +36,9 @@ public class AuthServiceTests
     private readonly UserManager<User> _userManager;
     private readonly ITenantService _tenantService;
     private readonly IConfiguration _configuration;
-    private readonly AuthService _sut;
+    private readonly IJwtTokenIssuer _jwtTokenIssuer;
+    private readonly AuthService _authService;
+    private readonly RegistrationService _registrationService;
 
     public AuthServiceTests()
     {
@@ -46,7 +49,7 @@ public class AuthServiceTests
         _unitOfWork = Substitute.For<IUnitOfWork>();
         _transaction = Substitute.For<IDbContextTransaction>();
         _userRepository = Substitute.For<IUserRepository>();
-        _tenantService = Substitute.For<ITenantService>();
+        _tenantService = Substitute.For<ITenantService>();       
 
         _configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -77,20 +80,26 @@ public class AuthServiceTests
         _transaction.CommitAsync(Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
         _transaction.RollbackAsync(Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
 
-        _sut = new AuthService(
+        _jwtTokenIssuer = new JwtTokenIssuer(_userManager, _tenantService, _configuration);
+
+        _authService = new AuthService(
             _userManager,
-            _configuration,
             _tenantService,
             _userRepository,
+            _jwtTokenIssuer);
+
+        _registrationService = new RegistrationService(
+            _userManager,
+            _companyHandler,
+            _tenantService,
             _companyRepository,
             _employeeRepository,
-            _companyHandler,
             _emailService,
             _unitOfWork);
     }
 
     [Fact]
-    public async Task RegisterAsync_WhenPasswordsDoNotMatch_ThrowsInvalidOperationException()
+    public async Task RegisterAsync_WhenPasswordsDoNotMatch_ReturnsFailure()
     {
         var request = new RegisterRequest(
             "Jane",
@@ -101,12 +110,11 @@ public class AuthServiceTests
             "Shifter Labs",
             "123456789");
 
-        var act = async () => await _sut.RegisterAsync(request, CancellationToken.None);
+        var act = await _registrationService.RegisterAsync(request, CancellationToken.None);        
 
-        await act.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("An error occurred during registration.");
+        act.Succeeded.Should().BeFalse();
+        act.Errors.Should().ContainSingle(e => e.Description.Contains("Passwords do not match"));
 
-        await _transaction.Received(1).RollbackAsync(Arg.Any<CancellationToken>());
         _companyRepository.DidNotReceive().Add(Arg.Any<Company>());
         await _userManager.DidNotReceive().CreateAsync(Arg.Any<User>(), Arg.Any<string>());
     }
@@ -127,7 +135,7 @@ public class AuthServiceTests
         _userManager.CreateAsync(Arg.Any<User>(), request.Password)
             .Returns(IdentityResult.Failed(new IdentityError { Description = "User already exists." }));
 
-        var result = await _sut.RegisterAsync(request, CancellationToken.None);
+        var result = await _registrationService.RegisterAsync(request, CancellationToken.None);
 
         result.Succeeded.Should().BeFalse();
         await _emailService.DidNotReceive().SendAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -157,7 +165,7 @@ public class AuthServiceTests
             .When(x => x.Add(Arg.Any<Company>()))
             .Do(call => createdCompany = call.Arg<Company>());
 
-        var result = await _sut.RegisterAsync(request, CancellationToken.None);
+        var result = await _registrationService.RegisterAsync(request, CancellationToken.None);
 
         result.Succeeded.Should().BeTrue();
         createdCompany.Should().NotBeNull();
@@ -188,29 +196,10 @@ public class AuthServiceTests
         var companyId = Guid.NewGuid();
         _userRepository.GetUserByIdAndCompanyIdAsync(userId, companyId, Arg.Any<CancellationToken>()).Returns((User?)null);
 
-        var result = await _sut.ConfirmEmailAsync(userId, "token-value", CancellationToken.None);
+        var result = await _registrationService.ConfirmEmailAsync(userId, "token-value", CancellationToken.None);
 
         result.Succeeded.Should().BeFalse();
         result.Errors.Should().ContainSingle(e => e.Description.Contains("Invalid or expired"));
-    }
-
-    [Fact]
-    public async Task ValidateUserAsync_WhenCredentialsAreValid_ReturnsUser()
-    {
-        var user = new User
-        {
-            Id = Guid.NewGuid(),
-            Email = "jane@example.com",
-            UserName = "jane@example.com"
-        };
-
-        _userRepository.GetUserByEmailForAuthAsync(user.Email!, Arg.Any<CancellationToken>())
-            .Returns(user);
-        _userManager.CheckPasswordAsync(user, "Password!123").Returns(true);
-
-        var result = await _sut.ValidateUserAsync(user.Email!, "Password!123");
-
-        result.Should().BeSameAs(user);
     }
 
     [Fact]
@@ -230,7 +219,7 @@ public class AuthServiceTests
         _userManager.SetTwoFactorEnabledAsync(user, true).Returns(IdentityResult.Success);
         _tenantService.GetCurrentUserId().Returns(user.Id); // Assuming the current user is the same as the one being verified
 
-        var token = await _sut.VerifyMfaAndGenerateTokenAsync(user.Id.ToString(), "123456");
+        var token = await _jwtTokenIssuer.VerifyMfaAndGenerateTokenAsync(user.Id.ToString(), "123456");
 
         token.Should().NotBeNullOrWhiteSpace();
 
@@ -251,7 +240,7 @@ public class AuthServiceTests
             CompanyId = Guid.NewGuid()
         };
 
-        var token = _sut.GenerateMfaToken(user);
+        var token = _jwtTokenIssuer.GenerateMfaToken(user);
 
         token.Should().NotBeNullOrWhiteSpace();
 
@@ -282,7 +271,7 @@ public class AuthServiceTests
         _tenantService.GetCompanyId().Returns(companyId);
         _tenantService.GetCurrentUserId().Returns(userId);
 
-        var result = await _sut.GetCurrentUserAsync(CancellationToken.None);
+        var result = await _authService.GetCurrentUserAsync(CancellationToken.None);
 
         result.Should().NotBeNull();
         result!.Id.Should().Be(userId);

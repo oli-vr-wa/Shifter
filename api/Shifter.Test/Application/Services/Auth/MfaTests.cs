@@ -15,7 +15,7 @@ public class MfaTests(DatabaseFixture db) : AuthServiceIntegrationTests(db)
         var loginResult = await Auth(a => a.LoginAsync(Email, Password));
         loginResult.ManualEntryKey.Should().NotBeNullOrEmpty();
 
-        var jwt = await AuthAs(CompanyId, UserId, a => a.VerifyMfaAndGenerateTokenAsync(UserId.ToString(), TotpGenerator.Totp(loginResult.ManualEntryKey!)));
+        var jwt = await Jwt(CompanyId, UserId, a => a.VerifyMfaAndGenerateTokenAsync(UserId.ToString(), TotpGenerator.Totp(loginResult.ManualEntryKey!)));
 
         jwt.Should().NotBeNull();
         var claims = new JwtSecurityTokenHandler().ReadJwtToken(jwt).Claims.ToList();
@@ -31,7 +31,7 @@ public class MfaTests(DatabaseFixture db) : AuthServiceIntegrationTests(db)
         var loginResult = await Auth(a => a.LoginAsync(Email, Password));
         loginResult.ManualEntryKey.Should().NotBeNullOrEmpty();
 
-        (await AuthAs(CompanyId, UserId, a => a.VerifyMfaAndGenerateTokenAsync(UserId.ToString(), "000000"))).Should().BeNull();
+        (await Jwt(CompanyId, UserId, a => a.VerifyMfaAndGenerateTokenAsync(UserId.ToString(), "000000"))).Should().BeNull();
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public class MfaTests(DatabaseFixture db) : AuthServiceIntegrationTests(db)
         var confirmEmailResult = await ConfirmEmailAsync(UserId, Token);
         var loginResult = await Auth(a => a.LoginAsync(Email, Password));
         loginResult.ManualEntryKey.Should().NotBeNullOrEmpty();
-        (await AuthAs(CompanyId, UserId, a => 
+        (await Jwt(CompanyId, UserId, a => 
             a.VerifyMfaAndGenerateTokenAsync(Guid.NewGuid().ToString(), TotpGenerator.Totp(loginResult.ManualEntryKey!)))).Should().BeNull();
     }
 
@@ -56,7 +56,7 @@ public class MfaTests(DatabaseFixture db) : AuthServiceIntegrationTests(db)
         var loginResult2 = await Auth(a => a.LoginAsync(Email2, Password));
         loginResult2.ManualEntryKey.Should().NotBeNullOrEmpty();
 
-        (await AuthAs(CompanyId, UserId, a =>
+        (await Jwt(CompanyId, UserId, a =>
             a.VerifyMfaAndGenerateTokenAsync(UserId2.ToString(), TotpGenerator.Totp(loginResult2.ManualEntryKey!)))).Should().BeNull();
     }
 }

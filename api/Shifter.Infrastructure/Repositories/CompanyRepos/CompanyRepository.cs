@@ -1,4 +1,5 @@
-﻿using Shifter.Application.Interfaces.Repositories.CompanyRepos;
+﻿using Microsoft.EntityFrameworkCore;
+using Shifter.Application.Interfaces.Repositories.CompanyRepos;
 using Shifter.Core.Entities.Tenant;
 using Shifter.Infrastructure.Data;
 
@@ -15,17 +16,12 @@ public class CompanyRepository(ShifterDbContext dbContext) : ICompanyRepository
         if (string.IsNullOrEmpty(company.Abn)) throw new ArgumentOutOfRangeException(nameof(company.Abn), "ABN must be provided");
         if (company.Name == null) throw new ArgumentNullException(nameof(company.Name), "Company name must be provided");
 
-        if (IsCompanyExists(company.Abn))
-        {
-            throw new InvalidOperationException($"A company with ABN {company.Abn} already exists.");
-        }
-
         _dbContext.Companies.Add(company);
     }
    
     /// <inheritdoc/>
-    public bool IsCompanyExists(string abn)
+    public async Task<bool> ExistsByAbnAsync(string abn)
     {
-        return _dbContext.Companies.Any(c => c.Abn == abn);
+        return await _dbContext.Companies.AnyAsync(c => c.Abn == abn);
     }
 }

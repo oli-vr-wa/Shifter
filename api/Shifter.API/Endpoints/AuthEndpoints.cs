@@ -1,10 +1,8 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity.Data;
+﻿using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
 using Shifter.Application.DTOs.Identity;
 using Shifter.Application.Interfaces.Auth;
 using System.Security.Claims;
-using Microsoft.AspNetCore.Http;
 
 namespace Shifter.API.Endpoints;
 
@@ -22,9 +20,9 @@ public static class AuthEndpoints
         group.MapPost("/logout", Logout);
     }
 
-    private static async Task<IResult> RegisterAsync([FromBody] Application.DTOs.Identity.RegisterRequest request, IAuthService authService, CancellationToken ct)
+    private static async Task<IResult> RegisterAsync([FromBody] Application.DTOs.Identity.RegisterRequest request, IRegistrationService registrationService, CancellationToken ct)
     {
-        var result = await authService.RegisterAsync(request, ct);
+        var result = await registrationService.RegisterAsync(request, ct);
         if (!result.Succeeded)
         {
             return Results.BadRequest(result.Errors);
@@ -32,9 +30,9 @@ public static class AuthEndpoints
         return Results.Ok("User registered successfully. Please check your email to confirm your account.");
     }
 
-    private static async Task<IResult> ConfirmEmailAsync([FromQuery] Guid userId, [FromQuery] string token, IAuthService authService, CancellationToken ct)
+    private static async Task<IResult> ConfirmEmailAsync([FromQuery] Guid userId, [FromQuery] string token, IRegistrationService registrationService, CancellationToken ct)
     {
-        var result = await authService.ConfirmEmailAsync(userId, token, ct);
+        var result = await registrationService.ConfirmEmailAsync(userId, token, ct);
         if (!result.Succeeded)
         {
             return Results.BadRequest(result.Errors);
@@ -64,7 +62,7 @@ public static class AuthEndpoints
         };
     }
 
-    private static async Task<IResult> VerifyMfaAsync([FromBody] MfaRequest request, ClaimsPrincipal userPrincipal, IAuthService authService, HttpContext context)
+    private static async Task<IResult> VerifyMfaAsync([FromBody] MfaRequest request, ClaimsPrincipal userPrincipal, IJwtTokenIssuer tokenIssuer, IAuthService authService, HttpContext context)
     {
         // Ensure the token being used is an MFA challenge token and not a final JWT token
         var stage = userPrincipal.FindFirst("stage")?.Value;
@@ -74,11 +72,16 @@ public static class AuthEndpoints
         var userIdStr = userPrincipal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userIdStr)) return Results.Unauthorized();
 
-        var finalToken = await authService.VerifyMfaAndGenerateTokenAsync(userIdStr, request.Code);
+        var finalToken = await tokenIssuer.VerifyMfaAndGenerateTokenAsync(userIdStr, request.Code);
         if (finalToken == null) return Results.BadRequest("Invalid 2FA code.");
 
-        var cookieOptions = authService.ConfigureCookieOptions();
-        context.Response.Cookies.Append("accessToken", finalToken, cookieOptions);
+        context.Response.Cookies.Append("accessToken", finalToken, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Strict,
+            Expires = DateTimeOffset.UtcNow.AddDays(1)
+        });
 
         var user = await authService.GetCurrentUserAsync();
 

@@ -35,7 +35,7 @@ public class RegistrationTests(DatabaseFixture db) : AuthServiceIntegrationTests
         var companyName = TestData.NewCompanyName();
         var companyAbn = TestData.NewAbn();
 
-        var result = await Auth(a => a.RegisterAsync(
+        var result = await Register(a => a.RegisterAsync(
             MakeRequest($"{Guid.NewGuid():N}@test.local", companyName, abn: companyAbn, password: "weak")));
 
         result.Succeeded.Should().BeFalse();
@@ -53,7 +53,7 @@ public class RegistrationTests(DatabaseFixture db) : AuthServiceIntegrationTests
         var companyName = TestData.NewCompanyName();
         var abn = TestData.NewAbn();
 
-        var result = await Auth(a => a.RegisterAsync(MakeRequest(email, companyName, abn)));
+        var result = await Register(a => a.RegisterAsync(MakeRequest(email, companyName, abn)));
 
         result.Succeeded.Should().BeFalse();
         (await Db(ctx => ctx.Companies.IgnoreQueryFilters().AnyAsync(c => c.Name == companyName))).Should().BeFalse();

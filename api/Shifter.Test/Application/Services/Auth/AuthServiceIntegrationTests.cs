@@ -42,6 +42,8 @@ public abstract class AuthServiceIntegrationTests : IntegrationTestBase
     // Anonumous requests (register. comfirm email, login) are made in a scope with no user or tenant set.
     protected Task<T> Auth<T>(Func<IAuthService, Task<T>> call) => RunAnonymously(sp => call(sp.GetRequiredService<IAuthService>()));
     protected Task<T> AuthAs<T>(Guid companyId, Guid userId, Func<IAuthService, Task<T>> call) => RunAs(companyId, userId, sp => call(sp.GetRequiredService<IAuthService>()));
+    protected Task<T> Register<T>(Func<IRegistrationService, Task<T>> call) => RunAnonymously(sp => call(sp.GetRequiredService<IRegistrationService>()));
+    protected Task<T> Jwt<T>(Guid companyId, Guid userId, Func<IJwtTokenIssuer, Task<T>> call) => RunAs(companyId, userId, sp => call(sp.GetRequiredService<IJwtTokenIssuer>()));
     protected Task<T> Db<T>(Func<ShifterDbContext, Task<T>> query) => RunAnonymously(sp => query(sp.GetRequiredService<ShifterDbContext>()));
     protected Task<T> Users<T>(Func<UserManager<User>, Task<T>> query) => RunAnonymously(sp => query(sp.GetRequiredService<UserManager<User>>()));
     protected static string Describe(IdentityResult r) => string.Join(", ", r.Errors.Select(e => e.Description));
@@ -75,7 +77,7 @@ public abstract class AuthServiceIntegrationTests : IntegrationTestBase
     protected async Task<(Guid UserId, Guid CompanyId, string Email, string Token)> RegisterAsync(string email, string abn)
     {
 
-        var result = await Auth(a => a.RegisterAsync(MakeRequest(email, $"Co-{Guid.NewGuid():N}", abn)));
+        var result = await Register(a => a.RegisterAsync(MakeRequest(email, $"Co-{Guid.NewGuid():N}", abn)));
         result.Succeeded.Should().BeTrue(Describe(result));
 
         // Extract the user ID and confirmation token from the confirmation email
@@ -96,7 +98,7 @@ public abstract class AuthServiceIntegrationTests : IntegrationTestBase
     /// <returns>A task representing the asynchronous operation.</returns>
     protected async Task<IdentityResult> ConfirmEmailAsync(Guid userId, string token)
     {
-        var result = await Auth(a => a.ConfirmEmailAsync(userId, token));
+        var result = await Register(a => a.ConfirmEmailAsync(userId, token));
         return result;
     }    
 }

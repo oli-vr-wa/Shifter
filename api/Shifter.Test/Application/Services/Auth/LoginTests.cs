@@ -66,7 +66,7 @@ public class LoginTests(DatabaseFixture db) : AuthServiceIntegrationTests(db)
         await ConfirmEmailAsync(reg.UserId, reg.Token);
 
         var firstLoginResult = await Auth(a => a.LoginAsync(reg.Email, Password));
-        (await AuthAs(reg.CompanyId, reg.UserId, a => 
+        (await Jwt(reg.CompanyId, reg.UserId, a => 
             a.VerifyMfaAndGenerateTokenAsync(reg.UserId.ToString(), TotpGenerator.Totp(firstLoginResult.ManualEntryKey!)))).Should().NotBeNull();
 
         var result = await Auth(a => a.LoginAsync(reg.Email, Password));
