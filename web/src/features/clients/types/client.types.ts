@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { addressSchema } from "@/shared/types";
+import { addressSchema, type BaseQueryFilter } from "@/shared/types";
 import { clientContactSchema } from "./client-contact.types";
 import { abnSchema, optionalAbnSchema } from "@/shared/validation/abn";
 
@@ -49,3 +49,17 @@ export const clientRequestSchema = z.preprocess(
 );
 
 export type ClientRequest = z.infer<typeof clientRequestSchema>;
+
+export type ClientListItem = {
+    id: string;
+    type: number;
+    displayName: string;
+    email?: string | null;
+    phoneNumber?: string | null;
+    address?: string | null;
+};
+
+export type ClientQueryFilter = BaseQueryFilter & {
+    clientType?: number | null;
+    hasActiveJobs?: boolean | null;
+};
