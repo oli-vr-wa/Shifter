@@ -1,5 +1,6 @@
 import apiClient from "@/lib/client";
-import type { JobQueryFilter, JobRequest } from "../types/job.types";
+import type { JobRequest } from "../types/job.types";
+import type { JobQueryFilter } from "../constants/job-display";
 
 const urlBase = "/operations";
 
