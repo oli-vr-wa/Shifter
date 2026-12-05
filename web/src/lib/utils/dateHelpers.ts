@@ -22,6 +22,24 @@ export const toInputDateTime = (isoString?: string | null): string => {
 };
 
 /**
+ * Gets the current date formatted for an HTML <input type="date" />
+ * @returns A formatted date string for input formatted as "YYYY-MM-DD"
+ */
+export const currentDateForInput = (): string => {
+    const now = new Date();
+    return now.toISOString().substring(0, 10); // "YYYY-MM-DD"
+}
+
+/**
+ * Gets the current date and time formatted for an HTML <input type="datetime-local" />
+ * @returns A formatted date string for input formatted as "YYYY-MM-DDTHH:mm"
+ */
+export const currentDateTimeForInput = (): string => {
+    const now = new Date();
+    return now.toISOString().substring(0, 16); // "YYYY-MM-DDTHH:mm"
+}
+
+/**
  * Formats a .NET ISO date string for display in the UI
  * Example: "2026-10-17T14:30:00Z" -> "17 October 2026"
  * @param isoString The ISO date string to format

@@ -5,8 +5,6 @@ import { toNull } from "@/lib/utils";
 
 const toPayload = (data: JobRequest): JobRequest => ({
     ...data,
-    priority: Number(data.priority),
-    status: Number(data.status),
     completionDate: toNull(data.completionDate),
     deadline: toNull(data.deadline),
     receivedDate: toNull(data.receivedDate),
@@ -19,7 +17,8 @@ export const useSavejob = (isEditMode: boolean, onSuccess: () => void) => {
     return useMutation({
         mutationFn: (data: JobRequest) => {
             const payload = toPayload(data);
-            return isEditMode && data.id ? jobsService.update(data.id, payload) : jobsService.add(payload);
+            console.log(payload);
+            return isEditMode && payload.id ? jobsService.update(payload.id, payload) : jobsService.add(payload);
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['jobs'] });

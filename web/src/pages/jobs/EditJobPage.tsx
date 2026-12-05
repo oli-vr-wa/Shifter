@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
-import { jobsService } from "../../features/jobs/api/jobs.service";
-import { JobPriority, JobStatus, type JobRequest } from "../../features/jobs/types/job.types";
-import { JobForm } from "../../features/jobs/components/JobForm";
+import { jobsService, JobPriority, JobStatus, type JobRequest, JobForm } from "@/features/jobs";
+import { toInputDate } from "@/lib/utils";
 
 export default function EditJobPage() {
     const { jobId } = useParams<{ jobId: string }>();
@@ -24,17 +23,17 @@ export default function EditJobPage() {
 
     const initialData: JobRequest = {
         id: jobData.id ?? '',
-        clientId: jobData.clientId ?? '',
+        clientId: jobData.clientId ?? null,
         title: jobData.title ?? '',
         description: jobData.description ?? '',
         purchaseOrderNumber: jobData.purchaseOrderNumber ?? '',
         priority: jobData.Priority ?? JobPriority.Normal,
         status: jobData.status ?? JobStatus.Pending,
         siteAddress: jobData.siteAddress ?? null,
-        receivedDate: jobData.receivedDate ?? '',
-        targetStartDate: jobData.targetStartDate ?? '',
-        deadline: jobData.deadline ?? '',
-        completionDate: jobData.completionDate ?? '',
+        receivedDate: toInputDate(jobData.receivedDate) ?? '',
+        targetStartDate: toInputDate(jobData.targetStartDate) ?? '',
+        deadline: toInputDate(jobData.deadline) ?? '',
+        completionDate: toInputDate(jobData.completionDate) ?? '',
     };
 
     return (

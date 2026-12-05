@@ -5,6 +5,7 @@ import { useSavejob } from "../hooks/useSaveJob";
 import { AddressSearch, Button, FormField, FormSelect } from "@/components";
 import { jobPriorityTypeOptions, jobStatusTypeOptions } from "../constants/job-display";
 import { useFormMutation } from "@/shared/hooks/useFormMutation";
+import { currentDateForInput } from "@/lib/utils";
 
 interface JobFormProps {
     initialData?: JobRequest | null;
@@ -19,13 +20,14 @@ const defaultJobData: JobRequest = {
     priority: JobPriority.Normal,
     status: JobStatus.Pending,
     siteAddress: null,
-    receivedDate: null,
+    receivedDate: currentDateForInput(),
     targetStartDate: null,
     deadline: null,
     clientId: null
 }
 
 export const JobForm = ({ initialData, onSuccess, onCancel }: JobFormProps) => {
+    console.log('Initial data in JobForm:', initialData); 
     const isEditMode = !!initialData;
     const form = useForm<JobRequest>({
         resolver: zodResolver(jobSchema as any),
@@ -52,7 +54,7 @@ export const JobForm = ({ initialData, onSuccess, onCancel }: JobFormProps) => {
                 </p>
             </div>
 
-            <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col space-y-4">
+            <form onSubmit={form.handleSubmit(onSubmit, (err) => console.log('Validation error', err))} className="flex flex-col space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField
                         label="Title"

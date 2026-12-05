@@ -24,7 +24,7 @@ public class JobRepository(ShifterDbContext dbContext) : IJobRepository
 
     /// <inheritdoc />
     public async Task<Job?> GetByIdAsync(Guid jobId, CancellationToken ct = default) =>
-        await _dbContext.Jobs.FindAsync(new object[] { jobId }, ct);
+        await _dbContext.Jobs.Include(j => j.SiteAddress).FirstOrDefaultAsync(j => j.Id == jobId, ct);
 
     /// <inheritdoc />
     public async Task<Job?> GetByTitleAsync(string title, CancellationToken ct = default) =>
