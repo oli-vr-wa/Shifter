@@ -1,4 +1,6 @@
 ﻿using FluentAssertions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Shifter.Application.DTOs.Operations;
 using Shifter.Application.Interfaces.Repositories.Core;
@@ -29,7 +31,9 @@ public class JobCommandServiceTests
 
         _unitOfWork.CommitAsync(Arg.Any<CancellationToken>()).Returns(1);
 
-        _sut = new JobCommandService(_jobRepository, _clientRepository, _addressHandler, _unitOfWork);
+        var logger = NullLogger<JobCommandService>.Instance;
+
+        _sut = new JobCommandService(_jobRepository, _clientRepository, _addressHandler, logger, _unitOfWork);
         _clientId = Guid.NewGuid();
     }
 
