@@ -4,8 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/Badge';
 import { DataTable, type ColumnDef } from '@/components/ui/DataTable';
 import { EnvelopeIcon, MapPinIcon, PencilSquareIcon, PhoneIcon } from '@heroicons/react/24/outline';
-import { ClientType } from '@/features/clients/types';
-import { clientService, type ClientListItem } from '@/features/clients/api/client.service';
+import { ClientType, type ClientListItem } from '@/features/clients/types';
+import { clientService } from '@/features/clients/api/client.service';
 
 export const ClientsTable = () => {
   const navigate = useNavigate();

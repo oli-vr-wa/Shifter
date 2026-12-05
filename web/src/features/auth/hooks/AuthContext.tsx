@@ -1,6 +1,8 @@
 import { authService } from "../api/auth.service";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import type { User } from "../types/user.types";
+import { useQueryClient } from "@tanstack/react-query";
+import { setUnauthorizedHandler } from "@/lib/client";
 
 const AuthContext = createContext<{
     user: User | null;
@@ -12,38 +14,38 @@ const AuthContext = createContext<{
 } | null>(null);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+    const queryClient = useQueryClient();
     const [user, setUser] = useState<User | null>(null);
-    const [isAuthenticated, setAuthenticated] = useState(false);
     const [isLoading, setLoading] = useState(true);
 
-    useEffect(() => {
-        checkAuthStatus();
-    }, []);
+    const isAuthenticated = user !== null;
 
-    const checkAuthStatus = async () => {
+    const setAuthUser = useCallback((userData: User | null) => {
+        setUser(userData);
+    }, []);    
+
+    const checkAuthStatus = useCallback(async () => {
         try {
             const response = await authService.me();
-            if (response.status === 200) {
-                setAuthUser(response.data);
-            } else {
-                setAuthUser(null);
-            }
+            setAuthUser(response.status == 200 ? response.data : null);
         } catch (error) {
             setAuthUser(null);
         } finally {
             setLoading(false);
         }
-    };
+    }, [setAuthUser]);
 
-    const setAuthUser = (userData: User | null) => {
-        if (!userData) {
+    useEffect(() => {
+        checkAuthStatus();
+    }, [checkAuthStatus]);
+
+    useEffect(() => {
+        setUnauthorizedHandler(() => {
             setUser(null);
-            setAuthenticated(false);
-            return;
-        }
-        setUser(userData);
-        setAuthenticated(true);
-    };
+            queryClient.clear();
+        });
+        return () => setUnauthorizedHandler(null);
+    }, [queryClient]);
 
     const logout = () => {
         try {
@@ -52,7 +54,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             console.error("Logout failed:", error);
         } finally {
             setUser(null);
-            setAuthenticated(false);
+            queryClient.clear();
         }
     };
 

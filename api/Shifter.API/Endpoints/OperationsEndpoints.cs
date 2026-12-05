@@ -42,16 +42,21 @@ public static class OperationsEndpoints
     {
         var result = await jobCommandService.CreateAsync(jobDto, ct);
 
-        return Results.Created($"/api/operations/jobs/{result.Value}", result);
+        return result.IsSuccess
+            ? Results.Created($"/api/operations/jobs/{result.Value}", result)
+            : Results.BadRequest(result.Error);
     }
 
     private static async Task<IResult> UpdateJobAsync(Guid jobId, [FromBody] JobDto jobUpdateDto, IJobCommandService jobCommandService, CancellationToken ct)
     {
-        var job = await jobCommandService.UpdateAsync(jobId, jobUpdateDto, ct);
-        if (job == null)
+        var result = await jobCommandService.UpdateAsync(jobId, jobUpdateDto, ct);
+        if (result == null)
         {
             return Results.NotFound();
         }
-        return Results.Ok(job);
+
+        return result.IsSuccess
+            ? Results.Ok(result)
+            : Results.BadRequest(result.Error);
     }
 }

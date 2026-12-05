@@ -37,6 +37,7 @@ public static class JobMappingExtensions
     /// <returns>A <c>JobListItemDto</c> containing list-display fields mapped from the specified job.</returns>
     public static JobListItemDto ToListItemDto(this Job job) => new(
         job.Id,
+        job.Client?.DisplayName,
         job.Title,
         job.Description ?? string.Empty,
         job.PurchaseOrderNumber ?? string.Empty,
@@ -60,6 +61,7 @@ public static class JobMappingExtensions
         {
             return job => new JobListItemDto(
                 job.Id,
+                job.Client != null ? job.Client.DisplayName : string.Empty,
                 job.Title,
                 job.Description ?? string.Empty,
                 job.PurchaseOrderNumber ?? string.Empty,

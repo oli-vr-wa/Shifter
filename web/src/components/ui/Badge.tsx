@@ -6,7 +6,14 @@ const themeConfig = {
     'info': "bg-purple-100 text-purple-700",
 }
 
-export const Badge = ({ type = 'default', children }: { type?: keyof typeof themeConfig; children: React.ReactNode }) => {
+export type BadgeType = keyof typeof themeConfig;
+
+interface BadgeProps {
+    type?: BadgeType;
+    children: React.ReactNode;
+}
+
+export const Badge = ({ type = 'default', children }: BadgeProps) => {
     const className = themeConfig[type] || themeConfig['default'];
     return (
         <span className={`px-3 py-1 text-xs font-medium rounded-full ${className}`}>

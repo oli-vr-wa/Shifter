@@ -10,6 +10,9 @@ import EditEmployeePage from "@/pages/employees/EditEmployeePage";
 import ClientsPage from "@/pages/clients/ClientsPage";
 import NewClientPage from "@/pages/clients/NewClientPage";
 import EditClientPage from "@/pages/clients/EditClientPage";
+import JobsPage from "@/pages/jobs/JobsPage";
+import NewJobPage from "@/pages/jobs/NewJobPage";
+import EditJobPage from "@/pages/jobs/EditJobPage";
 
 export default function App() {
     return (
@@ -29,6 +32,9 @@ export default function App() {
                     <Route path="/clients" element={<ClientsPage />} />
                     <Route path="/clients/new" element={<NewClientPage />} />
                     <Route path="/clients/:clientId/edit" element={<EditClientPage />} />
+                    <Route path="/jobs" element={<JobsPage />} />
+                    <Route path="/jobs/new" element={<NewJobPage />} />
+                    <Route path="/jobs/:jobId/edit" element={<EditJobPage />} />
                 </Route>
             </Route>
         </Routes>
