@@ -6,7 +6,7 @@ import { DataTable, type ColumnDef } from "@/components/ui/DataTable";
 import { PencilSquareIcon } from "@heroicons/react/16/solid";
 import { Badge } from "@/components/ui/Badge";
 import { getJobStatusBadge, getJobStatusLabel, type JobQueryFilter } from "../constants/job-display";
-import { toInputDate } from "../../../lib/utils";
+import { toDisplayDate } from "@/lib/utils";
 
 export const JobsTable = ({ clientId }: { clientId?: string })   => {
     const navigate = useNavigate();
@@ -21,8 +21,8 @@ export const JobsTable = ({ clientId }: { clientId?: string })   => {
         { header: 'ADDRESS', cell: row => <span className="text-sm text-gray-600">{row.siteAddress}</span> },
         { header: 'STATUS', cell: row => <Badge type={getJobStatusBadge(row.status)}>{getJobStatusLabel(row.status)}</Badge> },
         { header: 'PRIORITY', cell: row => <span className="text-sm text-gray-600">{row.priority}</span> },
-        { header: 'TARGET START DATE', cell: row => <span className="text-sm text-gray-600">{toInputDate(row.targetStartDate)}</span> },
-        { header: 'DEADLINE', cell: row => <span className="text-sm text-gray-600">{toInputDate(row.deadline)}</span> },
+        { header: 'TARGET START DATE', cell: row => <span className="text-sm text-gray-600">{toDisplayDate(row.targetStartDate)}</span> },
+        { header: 'DEADLINE', cell: row => <span className="text-sm text-gray-600">{toDisplayDate(row.deadline)}</span> },
         {
             header: 'ACTIONS',
             className: 'text-right',
