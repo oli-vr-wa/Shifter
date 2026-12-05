@@ -13,6 +13,7 @@ using Shifter.Core.Entities.Location;
 using Shifter.Core.Entities.Operations;
 using Shifter.Core.Entities.Tenant;
 using Shifter.Core.Entities.Timesheets;
+using Shifter.Infrastructure.Data.Converters;
 using System.Linq.Expressions;
 
 namespace Shifter.Infrastructure.Data;
@@ -97,6 +98,14 @@ public class ShifterDbContext : IdentityDbContext<User, IdentityRole<Guid>, Guid
                 entityType.SetQueryFilter(filterLambda);
             }
         }
+    }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+        configurationBuilder.Properties<DateTime?>().HaveConversion<NullableUtcDateTimeConverter>();
     }
 
     /// <summary>

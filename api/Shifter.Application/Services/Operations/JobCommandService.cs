@@ -1,4 +1,5 @@
-﻿using Shifter.Application.DTOs.Operations;
+﻿using Microsoft.Extensions.Logging;
+using Shifter.Application.DTOs.Operations;
 using Shifter.Application.Interfaces.Repositories.Core;
 using Shifter.Application.Interfaces.Repositories.Customers;
 using Shifter.Application.Interfaces.Repositories.Operations;
@@ -13,11 +14,13 @@ public class JobCommandService(
     IJobRepository jobRepository,
     IClientRepository clientRepository,
     IAddressHandler addressHandler, 
+    ILogger<JobCommandService> logger,
     IUnitOfWork unitOfWork) : IJobCommandService
 {
     private readonly IJobRepository _jobRepository = jobRepository;
     private readonly IClientRepository _clientRepository = clientRepository;
     private readonly IAddressHandler _addressHandler = addressHandler;
+    private readonly ILogger<JobCommandService> _logger = logger;
     private readonly IUnitOfWork _unitOfWork = unitOfWork;
 
     /// <inheritdoc />
@@ -60,6 +63,7 @@ public class JobCommandService(
         }
         catch (Exception ex)
         {
+            _logger.LogError(ex, "An error occurred while creating the job.");
             transaction.Rollback();
             return ServiceResult<Guid>.Failure($"An error occurred while creating the job: {ex.Message}");
         }
@@ -101,6 +105,7 @@ public class JobCommandService(
         }
         catch (Exception ex)
         {
+            _logger.LogError(ex, "An error occurred while updating the job.");
             transaction.Rollback();
             return ServiceResult<bool>.Failure($"An error occurred while updating the job: {ex.Message}");
         }

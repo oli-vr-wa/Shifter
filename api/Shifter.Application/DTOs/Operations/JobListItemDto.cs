@@ -4,6 +4,7 @@ namespace Shifter.Application.DTOs.Operations;
 
 public record JobListItemDto(
     Guid Id,
+    string? ClientDisplayName,
     string Title,
     string? Description,
     string? PurchaseOrderNumber,

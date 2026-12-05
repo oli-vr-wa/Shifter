@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { addressSchema, type BaseQueryFilter } from "@/shared/types";
+import { addressSchema } from "@/shared/types";
 
 export const JobPriority = {
     Low: 0,
@@ -17,14 +17,14 @@ export const JobStatus = {
     Cancelled: 5
 } as const;
 
-const jobSchema = z.object({
+export const jobSchema = z.object({
     id: z.uuid().optional(),
     clientId: z.uuid().nullish(),
     title: z.string().min(1, "Title is required"),
     description: z.string().nullish(),
     purchaseOrderNumber: z.string().nullish(),
-    priority: z.literal(JobPriority.Normal),
-    status: z.literal(JobStatus.Pending),
+    priority: z.number(),
+    status: z.number(),
     receivedDate: z.string().nullish(),
     targetStartDate: z.string().nullish(),
     deadline: z.string().nullish(),
@@ -33,9 +33,3 @@ const jobSchema = z.object({
 });
 
 export type JobRequest = z.infer<typeof jobSchema>;
-
-export type JobQueryFilter = BaseQueryFilter & {
-    clientId?: string | null;
-    status?: number | null;
-    priority?: number | null;
-}

@@ -1,0 +1,1 @@
+export const toNull = (value?: string | null) => (value && value.trim() ? value : null);
