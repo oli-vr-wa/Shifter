@@ -8,8 +8,9 @@ export const useSaveClient = (isEditMode: boolean, onSuccess: () => void) => {
     return useMutation({
         mutationFn: (data: ClientRequest) =>
             isEditMode && data.id ? clientService.update(data.id, data) : clientService.create(data),
-        onSuccess: () => {
+        onSuccess: (_result, variables) => {
             queryClient.invalidateQueries({ queryKey: ["clients"] });
+            if (variables.id) queryClient.invalidateQueries({ queryKey: ["client", variables.id] });
             onSuccess();
         }
     });

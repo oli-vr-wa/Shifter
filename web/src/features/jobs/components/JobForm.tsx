@@ -2,7 +2,7 @@ import { useForm } from "react-hook-form";
 import { JobPriority, jobSchema, JobStatus, type JobRequest } from "../types/job.types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSavejob } from "../hooks/useSaveJob";
-import { AddressSearch, Button, FormField, FormSelect } from "@/components";
+import { AutoGrid, BoundAddressSearch, BoundField, BoundTextArea, BoundSelect, Button, ButtonsRow, Form, FormFieldError } from "@/components";
 import { jobPriorityTypeOptions, jobStatusTypeOptions } from "../constants/job-display";
 import { useFormMutation } from "@/shared/hooks/useFormMutation";
 import { currentDateForInput } from "@/lib/utils";
@@ -26,8 +26,12 @@ const defaultJobData: JobRequest = {
     clientId: null
 }
 
+const JobField = BoundField<JobRequest>;
+const JobTextArea = BoundTextArea<JobRequest>;
+const JobSelect = BoundSelect<JobRequest>;
+const JobAddressSearch = BoundAddressSearch<JobRequest>;
+
 export const JobForm = ({ initialData, onSuccess, onCancel }: JobFormProps) => {
-    console.log('Initial data in JobForm:', initialData); 
     const isEditMode = !!initialData;
     const form = useForm<JobRequest>({
         resolver: zodResolver(jobSchema as any),
@@ -44,118 +48,44 @@ export const JobForm = ({ initialData, onSuccess, onCancel }: JobFormProps) => {
     });
 
     return (
-        <div className="grow w-full bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
-            <div className="border-b border-gray-100 pb-4 mb-6">
-                <h2 className="text-2xl font-bold text-gray-900">
-                    {isEditMode ? 'Edit Job' : 'Add New Job'}
-                </h2>
-                <p className="mt-1 text-gray-600 text-sm">
-                    {isEditMode ? 'Update the details for this job.' : 'Fill in the form below to add a new job.'}
-                </p>
-            </div>
+        <Form
+            form={form}
+            onSubmit={onSubmit}
+            title={isEditMode ? 'Edit Job' : 'Add New Job'}
+            description={isEditMode ? 'Update the details for this job.' : 'Fill in the form below to add a new job.'}>
+        
+            <AutoGrid>
+                <JobField name="title" placeholder="Enter job title" />
+                <JobField name="purchaseOrderNumber" placeholder="Enter purchase order number" />
+            </AutoGrid>
 
-            <form onSubmit={form.handleSubmit(onSubmit, (err) => console.log('Validation error', err))} className="flex flex-col space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField
-                        label="Title"
-                        type="text"
-                        placeholder="Enter job title"
-                        error={errors.title?.message}
-                        {...form.register('title')}
-                    />
+            <JobTextArea name="description" placeholder="Enter job description" />                
 
-                    <FormField
-                        label="Purchase Order Number"
-                        type="text"
-                        placeholder="Enter purchase order number"
-                        error={errors.purchaseOrderNumber?.message}
-                        {...form.register('purchaseOrderNumber')}
-                    />
-                </div>
+            <AutoGrid>
+                <JobSelect name="priority" placeholder="Select job priority" options={jobPriorityTypeOptions} />
+                <JobSelect name="status" placeholder="Select job status" options={jobStatusTypeOptions} />
+            </AutoGrid>
 
-                <FormField
-                    label="Description"
-                    type="textarea"
-                    placeholder="Enter job description"
-                    error={errors.description?.message}
-                    {...form.register('description')}
-                />                
+            <AutoGrid>  
+                <JobField name="receivedDate" type="date" placeholder="Select received date" />
+                <JobField name="targetStartDate" type="date" placeholder="Select target start date" />
+            </AutoGrid>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormSelect
-                        label="Priority"
-                        options={jobPriorityTypeOptions}
-                        placeholder="Select job priority"
-                        error={errors.priority?.message}
-                        {...form.register('priority')}
-                    />
+            <AutoGrid>
+                <JobField name="deadline" type="date" placeholder="Select deadline" />
+                <JobField name="completionDate" type="date" placeholder="Select completion date" />
+            </AutoGrid>
+            
+            <JobAddressSearch name="siteAddress" />
+            
+            {errors.root && <FormFieldError error={errors.root.message} />}
 
-                    <FormSelect
-                        label="Status"
-                        options={jobStatusTypeOptions}
-                        placeholder="Select job status"
-                        error={errors.status?.message}
-                        {...form.register('status')}
-                    />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField
-                        label="Received Date"
-                        type="date"
-                        placeholder="Select received date"
-                        error={errors.receivedDate?.message}
-                        {...form.register('receivedDate')}
-                    />
-
-                    <FormField
-                        label="Target Start Date"
-                        type="date"
-                        placeholder="Select target start date"
-                        error={errors.targetStartDate?.message}
-                        {...form.register('targetStartDate')}
-                    />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField
-                        label="Deadline"
-                        type="date"
-                        placeholder="Select deadline"
-                        error={errors.deadline?.message}
-                        {...form.register('deadline')}
-                    />
-
-                    <FormField
-                        label="Completion Date"
-                        type="date"
-                        placeholder="Select completion date"
-                        error={errors.completionDate?.message}
-                        {...form.register('completionDate')}
-                    />
-                </div>
-
-                <div className="grid grid-cols-1 gap-4">
-                    <AddressSearch
-                        value={form.watch('siteAddress') ?? null}
-                        onChange={(selectedAddress) => {
-                            form.setValue('siteAddress', selectedAddress, { shouldValidate: true, shouldDirty: true });
-                        }}
-                        error={errors.siteAddress?.message}
-                    />
-                </div>
-
-                {errors.root && <div className="text-red-500 text-sm">{errors.root.message}</div>}
-
-                <div className="flex justify-end gap-3 pt-6 mt-6 border-t border-gray-100">
-                    <Button type="button" onClick={onCancel} disabled={isPending} theme="secondary">
-                        Cancel
-                    </Button>
-                    <Button type="submit" disabled={isPending}>
-                        {isPending ? 'Saving...' : isEditMode ? 'Save Changes' : 'Add Job'}
-                    </Button>
-                </div>
-            </form>
-        </div>
+            <ButtonsRow>
+                <Button type="button" onClick={onCancel} disabled={isPending} theme="secondary">Cancel</Button>
+                <Button type="submit" disabled={isPending}>
+                    {isPending ? 'Saving...' : isEditMode ? 'Save Changes' : 'Add Job'}
+                </Button>
+            </ButtonsRow>            
+        </Form>
     );
 };

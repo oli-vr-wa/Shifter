@@ -27,7 +27,7 @@ export default function EditJobPage() {
         title: jobData.title ?? '',
         description: jobData.description ?? '',
         purchaseOrderNumber: jobData.purchaseOrderNumber ?? '',
-        priority: jobData.Priority ?? JobPriority.Normal,
+        priority: jobData.priority ?? JobPriority.Normal,
         status: jobData.status ?? JobStatus.Pending,
         siteAddress: jobData.siteAddress ?? null,
         receivedDate: toInputDate(jobData.receivedDate) ?? '',

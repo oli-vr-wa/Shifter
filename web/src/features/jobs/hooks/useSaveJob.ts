@@ -17,11 +17,11 @@ export const useSavejob = (isEditMode: boolean, onSuccess: () => void) => {
     return useMutation({
         mutationFn: (data: JobRequest) => {
             const payload = toPayload(data);
-            console.log(payload);
             return isEditMode && payload.id ? jobsService.update(payload.id, payload) : jobsService.add(payload);
         },
-        onSuccess: () => {
+        onSuccess: (_result, variables) => {
             queryClient.invalidateQueries({ queryKey: ['jobs'] });
+            if (variables.id) queryClient.invalidateQueries({ queryKey: ["job", variables.id] });
             onSuccess();
         }
     });

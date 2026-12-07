@@ -1,7 +1,7 @@
 import React from "react";
-import Input from "../Input";
+import { FormFieldError, Input, Label } from "@/components";
 
-interface FormFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
+export interface FormFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
     label?: string;
     error?: string;
 }
@@ -13,9 +13,9 @@ export const FormField = React.forwardRef<HTMLInputElement, FormFieldProps>(({ l
 
     return (
         <div className="flex flex-col">
-            {label && <label htmlFor={inputId} className="mb-1 text-sm font-medium text-gray-700">{label}</label>}
+            {label && <Label htmlFor={inputId} display={label} />}
             <Input ref={ref} id={inputId} name={name} type={type} placeholder={placeholder} aria-invalid={isInvalid} {...props} />
-            {error && <span className="mt-1 text-sm text-red-500">{error}</span>}
+            {error && <FormFieldError error={error} />}
         </div>    
     );
 });
