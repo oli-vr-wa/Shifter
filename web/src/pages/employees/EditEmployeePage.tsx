@@ -1,13 +1,12 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { EmployeeForm } from "@/features/employees";
 import { employeeService } from "@/features/employees/api/employee.service";
-import type { EmployeeRequest, UserRole } from "@/features/employees/types";
+import type { EmployeeRequest } from "@/features/employees/types";
 import { useQuery } from "@tanstack/react-query";
 import { toInputDate } from "@/lib/utils/dateHelpers";
 
 export default function EditEmployeePage() {
     const { employeeId } = useParams<{ employeeId: string }>();
-    //const [employeeData, setEmployeeData] = useState<EmployeeRequest | null>(null);
     const navigate = useNavigate();
 
     const { data: employeeData, isLoading, isError } = useQuery({
@@ -32,7 +31,7 @@ export default function EditEmployeePage() {
         phoneNumber: employeeData?.phoneNumber ?? '',
         jobPosition: employeeData?.jobPosition ?? '',
         employmentStartDate: toInputDate(employeeData?.employmentStartDate ?? ''),
-        role: employeeData?.role ?? '' as unknown as UserRole,
+        role: employeeData?.role ?? '',
     };
 
     return (
