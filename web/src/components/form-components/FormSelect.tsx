@@ -1,8 +1,8 @@
 import React from "react";
-import { Select } from "@/components";
+import { FormFieldError, Label, Select } from "@/components";
 
-interface FormSelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
-    label: string;    
+export interface FormSelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
+    label?: string;    
     options: { label: string; value: string; }[];
     placeholder?: string;
     error?: string | null;
@@ -15,7 +15,7 @@ export const FormSelect =  React.forwardRef<HTMLSelectElement, FormSelectProps>(
 
     return (
         <div className="flex flex-col gap-1">
-            {label && <label htmlFor={inputId} className="text-sm font-medium text-gray-700">{label}</label>}
+            {label && <Label htmlFor={inputId} display={label} />}
             <Select ref={ref} id={inputId} name={name} aria-invalid={isInvalid} {...props}>
                 {placeholder && <option value="">{placeholder}</option>}
                 {options.map((option) => (
@@ -24,7 +24,7 @@ export const FormSelect =  React.forwardRef<HTMLSelectElement, FormSelectProps>(
                     </option>
                 ))}
             </Select>
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error && <FormFieldError error={error} />}
         </div>
     );
 });

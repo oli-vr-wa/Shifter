@@ -6,10 +6,6 @@ export const UserRole = {
     Employee: 2
 } as const;
 
-export type UserRole = (typeof UserRole)[keyof typeof UserRole];
-
-const userRoleValues = [UserRole.CompanyOwner, UserRole.Admin, UserRole.Employee] as const;
-
 export const employeeRequestSchema = z.object({
     id: z.uuid().optional(),
     firstName: z.string().min(1, "First name is required"),
@@ -18,16 +14,7 @@ export const employeeRequestSchema = z.object({
     phoneNumber: z.string().min(1, "Phone number is required"),
     jobPosition: z.string().min(1, "Position is required"),
     employmentStartDate: z.string().min(1, "Employment start date is required"),
-    role: z.preprocess(
-        // If it's an empty string or undefined, pass undefined to fail the required check. Otherwise, cast to Number.
-        (val) => (val === "" || val === undefined ? undefined : Number(val)),
-        z.number({
-            message: "Please select a valid role"
-        }).refine(
-            (value): value is UserRole => userRoleValues.includes(value as UserRole),
-            { message: "Please select a valid role" }
-        )
-    )
+    role: z.coerce.number().pipe(z.enum(UserRole))
 });
 
 export type EmployeeRequest = z.infer<typeof employeeRequestSchema>;

@@ -1,6 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button, FormField } from "@/components";
+import { BoundField, Button } from "@/components";
 import { clientContactSchema, type ClientContact } from "../types";
 
 interface ClientContactFormProps {
@@ -8,8 +8,10 @@ interface ClientContactFormProps {
     onCancel: () => void;
 }
 
+const ContactField = BoundField<ClientContact>;
+
 export const ClientContactForm = ({ onAdd, onCancel }: ClientContactFormProps) => {
-    const { register, handleSubmit, reset, formState: { errors } } = useForm<ClientContact>({
+    const { handleSubmit, reset } = useForm<ClientContact>({
         resolver: zodResolver(clientContactSchema),
         defaultValues: { firstName: "", lastName: "", jobTitle: "", email: "", phoneNumber: "" },
     });
@@ -23,11 +25,11 @@ export const ClientContactForm = ({ onAdd, onCancel }: ClientContactFormProps) =
         <div className="mb-4 rounded-lg border border-gray-200 bg-white p-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
-                <FormField label="First Name" error={errors.firstName?.message} {...register("firstName")} />
-                <FormField label="Last Name" error={errors.lastName?.message} {...register("lastName")} />
-                <FormField label="Job Title" error={errors.jobTitle?.message} {...register("jobTitle")} />
-                <FormField label="Email" type="email" error={errors.email?.message} {...register("email")} />
-                <FormField label="Phone Number" type="tel" error={errors.phoneNumber?.message} {...register("phoneNumber")} />
+                <ContactField name="firstName" placeholder="Enter first name" />
+                <ContactField name="lastName" placeholder="Enter last name" />
+                <ContactField name="jobTitle" placeholder="Enter job title" />
+                <ContactField name="email" type="email" placeholder="email@example.com" />
+                <ContactField name="phoneNumber" type="tel" placeholder="0412 345 678" />
 
             </div>
             <div className="mt-4 flex justify-end gap-3">

@@ -26,7 +26,7 @@ import type { Address } from '@/shared/types';
 import Input from '../../Input';
 import { usePlacesAutocomplete, type SuggestionItem } from './usePlacesAutocomplete';
 
-interface AddressSearchProps {
+export interface AddressSearchProps {
   value?: Address | null;
   onChange?: (address: Address | null) => void;
   label?: string;
