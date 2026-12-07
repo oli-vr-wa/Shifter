@@ -5,6 +5,7 @@ using Shifter.Application.Interfaces.Repositories.Core;
 using Shifter.Application.Interfaces.Repositories.HumanResources;
 using Shifter.Application.Interfaces.Repositories.Tenant;
 using Shifter.Application.Interfaces.Services.HumanResources;
+using Shifter.Application.Interfaces.Tenant;
 using Shifter.Core.Entities.Common;
 using Shifter.Core.Entities.HumanResources;
 using Shifter.Core.Entities.Identity;
@@ -14,12 +15,12 @@ namespace Shifter.Application.Services.HumanResources;
 
 public class EmployeeOnboardingService(
     UserManager<User> userManager,
-    IUserProfileRepository userProfileRepository,
+    ITenantService tenantService,
     IEmployeeRepository employeeRepository,
     IUnitOfWork unitOfWork) : IEmployeeOnboardingService
 {
     private readonly UserManager<User> _userManager = userManager;
-    private readonly IUserProfileRepository _userProfileRepository = userProfileRepository;
+    private readonly ITenantService _tenantService = tenantService;
     private readonly IEmployeeRepository _employeeRepository = employeeRepository;
     private readonly IUnitOfWork _unitOfWork = unitOfWork;
 
@@ -27,6 +28,7 @@ public class EmployeeOnboardingService(
     public async Task<ServiceResult<Guid>> OnboardAsync(OnboardEmployeeRequest request, CancellationToken ct = default)
     {
         using var transaction = await _unitOfWork.BeginTransactionAsync(ct);
+        var companyId = _tenantService.GetCompanyId();
 
         try
         {
@@ -39,6 +41,7 @@ public class EmployeeOnboardingService(
             var user = new User
             {
                 Id = Guid.CreateVersion7(),
+                CompanyId = companyId,
                 Email = request.Email,
                 PhoneNumber = request.PhoneNumber,
                 UserName = request.Email,
