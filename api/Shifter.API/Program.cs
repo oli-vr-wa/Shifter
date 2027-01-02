@@ -5,7 +5,6 @@ using Shifter.API.Handlers;
 using Shifter.Infrastructure.Auth;
 using Shifter.Infrastructure.DependencyInjection;
 using Shifter.API.Extensions;
-using Shifter.Infrastructure.Data.Interceptors;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -49,6 +48,9 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// Use exception handler middleware
+app.UseExceptionHandler();
+
 app.UseCors("AllowReact");
 
 app.UseHttpsRedirection();
@@ -56,7 +58,6 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 
-//app.MapGroup("/api/identity").MapIdentityApi<IdentityUser>();
 app.MapAuthEndpoints();
 app.MapEmployeesEndpoints();
 app.MapSchedulerEndpoints();
