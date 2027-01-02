@@ -1,29 +1,16 @@
 ﻿using Audit.Core;
 using Audit.EntityFramework;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Shifter.Application.Interfaces.Tenant;
 using Shifter.Core.Entities.Audit;
-using Shifter.Infrastructure.Data;
-using System;
-using System.Collections.Generic;
-using System.Net.NetworkInformation;
-using System.Text;
 using System.Text.Json;
 
 namespace Shifter.Infrastructure.DependencyInjection;
 
 public static class AuditLogging
 {
-    public static IServiceCollection AddInfrastructureServices(this IServiceCollection services)
-    {
-        ConfigureAuditLogging();
-
-        return services;
-    }
-
-    public static void ConfigureAuditLogging()
+    public static IServiceCollection AddAuditLogging(this IServiceCollection services)
     {
         // Tell Audit.NET to ignore the AuditLog entity
         Audit.EntityFramework.Configuration.Setup()
@@ -53,5 +40,7 @@ public static class AuditLogging
                        : string.Empty;
                })
                .IgnoreMatchedProperties(true));
+
+        return services;
     }
 }

@@ -11,15 +11,19 @@ public class ShifterDbContextFactory : IDesignTimeDbContextFactory<ShifterDbCont
 {
     public ShifterDbContext CreateDbContext(string[] args)
     {
-        IConfigurationRoot configuration = new ConfigurationBuilder()
-            .SetBasePath(Path.Combine(Directory.GetCurrentDirectory(), "../Shifter.API"))
-            .AddJsonFile("appsettings.json")
+        var config = new ConfigurationBuilder()
+            .SetBasePath(Directory.GetCurrentDirectory())
+            .AddJsonFile("appsettings.json", optional: true)
+            .AddEnvironmentVariables()
             .Build();
 
-        var optionsBuilder = new DbContextOptionsBuilder<ShifterDbContext>();
-        optionsBuilder.UseNpgsql(configuration.GetConnectionString("DefaultConnection"));
+        var connectionString = config.GetConnectionString("DefaultConnection");
+
+        var options = new DbContextOptionsBuilder<ShifterDbContext>()
+            .UseNpgsql(connectionString)
+            .Options;
 
         // Since we don't have access to ITenantService at design time, we can pass null or a mock implementation.
-        return new ShifterDbContext(optionsBuilder.Options, null!);
+        return new ShifterDbContext(options, null!);
     }
 }

@@ -478,16 +478,20 @@ namespace Shifter.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Description")
-                        .HasColumnType("text");
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
 
                     b.Property<DateTime?>("LastUpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("Priority")
-                        .HasColumnType("integer");
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<string>("PurchaseOrderNumber")
-                        .HasColumnType("text");
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<DateTime?>("ReceivedDate")
                         .HasColumnType("timestamp with time zone");
@@ -495,15 +499,18 @@ namespace Shifter.Infrastructure.Migrations
                     b.Property<int?>("SiteAddressId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<DateTime?>("TargetStartDate")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.HasKey("Id");
 
@@ -511,7 +518,14 @@ namespace Shifter.Infrastructure.Migrations
 
                     b.HasIndex("SiteAddressId");
 
-                    b.ToTable("Jobs");
+                    b.HasIndex("CompanyId", "ClientId");
+
+                    b.HasIndex("CompanyId", "Status");
+
+                    b.ToTable("Jobs", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Jobs_ReceivedBeforeTargetStart", "(\"ReceivedDate\" IS NULL OR \"TargetStartDate\" IS NULL OR \"TargetStartDate\" > \"ReceivedDate\")");
+                        });
                 });
 
             modelBuilder.Entity("Shifter.Core.Entities.Tenant.Company", b =>
@@ -626,7 +640,12 @@ namespace Shifter.Infrastructure.Migrations
 
                     b.HasIndex("UserProfileId");
 
-                    b.ToTable("BreakEvent");
+                    b.HasIndex("CompanyId", "UserProfileId", "StartTime", "EndTime");
+
+                    b.ToTable("BreakEvents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_BreakEvents_Range", "(\"StartTime\" IS NULL OR \"EndTime\" IS NULL OR \"EndTime\" > \"StartTime\")");
+                        });
                 });
 
             modelBuilder.Entity("Shifter.Core.Entities.Timesheets.WorkEvent", b =>
@@ -666,6 +685,12 @@ namespace Shifter.Infrastructure.Migrations
                     b.Property<DateTime?>("LastUpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("LockedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LockedByUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(600)
                         .HasColumnType("character varying(600)");
@@ -676,16 +701,20 @@ namespace Shifter.Infrastructure.Migrations
                     b.Property<DateTime?>("ScheduledStartTime")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<int>("Type")
-                        .HasColumnType("integer");
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<Guid>("UserProfileId")
                         .HasColumnType("uuid");
@@ -702,13 +731,33 @@ namespace Shifter.Infrastructure.Migrations
 
                     b.HasIndex("UserProfileId");
 
-                    b.ToTable("WorkEvents");
+                    b.HasIndex("CompanyId", "JobId");
+
+                    b.HasIndex("CompanyId", "Status");
+
+                    b.HasIndex("CompanyId", "UserProfileId", "ScheduledStartTime", "ScheduledEndTime");
+
+                    b.ToTable("WorkEvents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkEvents_ActualRange", "(\"ActualStartTime\" IS NULL OR \"ActualEndTime\" IS NULL OR \"ActualEndTime\" > \"ActualStartTime\")");
+
+                            t.HasCheckConstraint("CK_WorkEvents_JobRule", "((\"Type\" = 'JobTask' AND \"JobId\" IS NOT NULL) OR (\"Type\" = 'StandardShift' AND \"JobId\" IS NULL))");
+
+                            t.HasCheckConstraint("CK_WorkEvents_LockedMustBeApproved", "(\"LockedAt\" IS NULL OR \"Status\" = 'Approved')");
+
+                            t.HasCheckConstraint("CK_WorkEvents_ScheduledRange", "(\"ScheduledStartTime\" IS NULL OR \"ScheduledEndTime\" IS NULL OR \"ScheduledEndTime\" > \"ScheduledStartTime\")");
+                        });
                 });
 
             modelBuilder.Entity("Shifter.Core.Entities.Timesheets.WorkEventHistory", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<DateTime>("ActionPerformedAt")
                         .HasColumnType("timestamp with time zone");
@@ -722,22 +771,34 @@ namespace Shifter.Infrastructure.Migrations
                     b.Property<Guid?>("BreakEventId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Changes")
+                        .HasColumnType("jsonb");
+
                     b.Property<Guid>("CompanyId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
-
                     b.Property<DateTime?>("LastUpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
+                    b.Property<string>("NewStatus")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("PreviousStatus")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<Guid?>("WorkEventId")
                         .HasColumnType("uuid");
@@ -748,11 +809,16 @@ namespace Shifter.Infrastructure.Migrations
 
                     b.HasIndex("ActionPerformedByUserId");
 
-                    b.HasIndex("BreakEventId");
+                    b.HasIndex("BreakEventId", "ActionPerformedAt");
 
-                    b.HasIndex("WorkEventId");
+                    b.HasIndex("CompanyId", "ActionPerformedAt");
 
-                    b.ToTable("WorkEventHistories");
+                    b.HasIndex("WorkEventId", "ActionPerformedAt");
+
+                    b.ToTable("WorkEventHistories", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkEventHistories_OneParentEvent", "((\"WorkEventId\" IS NOT NULL AND \"BreakEventId\" IS NULL) OR (\"WorkEventId\" IS NULL AND \"BreakEventId\" IS NOT NULL))");
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -895,7 +961,7 @@ namespace Shifter.Infrastructure.Migrations
                     b.HasOne("Shifter.Core.Entities.Tenant.UserProfile", "UserProfile")
                         .WithMany()
                         .HasForeignKey("UserProfileId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("UserProfile");
@@ -909,24 +975,25 @@ namespace Shifter.Infrastructure.Migrations
 
                     b.HasOne("Shifter.Core.Entities.Tenant.UserProfile", "AssignedByUser")
                         .WithMany()
-                        .HasForeignKey("AssignedByUserId");
+                        .HasForeignKey("AssignedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Shifter.Core.Entities.Tenant.UserProfile", "CreatedByUser")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Shifter.Core.Entities.Operations.Job", "Job")
                         .WithMany("WorkEvents")
                         .HasForeignKey("JobId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Shifter.Core.Entities.Tenant.UserProfile", "UserProfile")
                         .WithMany()
                         .HasForeignKey("UserProfileId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Address");
@@ -954,11 +1021,13 @@ namespace Shifter.Infrastructure.Migrations
 
                     b.HasOne("Shifter.Core.Entities.Timesheets.BreakEvent", "BreakEvent")
                         .WithMany()
-                        .HasForeignKey("BreakEventId");
+                        .HasForeignKey("BreakEventId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Shifter.Core.Entities.Timesheets.WorkEvent", "WorkEvent")
                         .WithMany()
-                        .HasForeignKey("WorkEventId");
+                        .HasForeignKey("WorkEventId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("ActionPerformedAtAddress");
 

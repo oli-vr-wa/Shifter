@@ -2,7 +2,7 @@
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Shifter.Core.Entities.Location;
 
-namespace Shifter.Infrastructure.Configurations.Location;
+namespace Shifter.Infrastructure.Data.Configurations.Location;
 
 public class AddressConfiguration : IEntityTypeConfiguration<Address>
 {
