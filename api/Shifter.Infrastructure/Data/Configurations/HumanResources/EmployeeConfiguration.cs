@@ -2,7 +2,7 @@
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Shifter.Core.Entities.HumanResources;
 
-namespace Shifter.Infrastructure.Configurations.HumanResources;
+namespace Shifter.Infrastructure.Data.Configurations.HumanResources;
 
 public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
 {

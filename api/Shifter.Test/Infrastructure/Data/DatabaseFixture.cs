@@ -16,7 +16,6 @@ public class DatabaseFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _container.StartAsync();
-        AuditLogging.ConfigureAuditLogging();
         await using var context = CreateContext(Guid.NewGuid());
         await context.Database.MigrateAsync();
     }

@@ -61,13 +61,13 @@ public class TimesheetService(
 
                 _workEventRepository.Add(workEvent);
                 await _unitOfWork.CommitAsync(ct);
-                _workEventHistoryLogHandler.AddWorkEventHistoryLog(workEvent.Id, WorkEventStatus.Created, actionPerformedAtAddress);
+                _workEventHistoryLogHandler.AddWorkEventHistoryLog(workEvent.Id, WorkEventAction.Created, WorkEventStatus.Unscheduled, actionPerformedAtAddress);
             }
 
             workEvent.ActualStartTime = request.ActualStartTime ?? DateTime.UtcNow;
             workEvent.Status = WorkEventStatus.Started;
             workEvent.LastUpdatedAt = DateTime.UtcNow;
-            _workEventHistoryLogHandler.AddWorkEventHistoryLog(workEvent.Id, WorkEventStatus.Started, actionPerformedAtAddress);
+            _workEventHistoryLogHandler.AddWorkEventHistoryLog(workEvent.Id, WorkEventAction.Started, WorkEventStatus.Started, actionPerformedAtAddress);
             await _unitOfWork.CommitAsync(ct);
             await transaction.CommitAsync(ct);
         }
@@ -104,7 +104,7 @@ public class TimesheetService(
             workEvent.ActualEndTime = request.ActualEndTime;
             workEvent.Status = WorkEventStatus.Completed;
             workEvent.LastUpdatedAt = DateTime.UtcNow;
-            _workEventHistoryLogHandler.AddWorkEventHistoryLog(workEvent.Id, WorkEventStatus.Completed, addressLocation);
+            _workEventHistoryLogHandler.AddWorkEventHistoryLog(workEvent.Id, WorkEventAction.Completed, WorkEventStatus.Completed, addressLocation);
             await _unitOfWork.CommitAsync(ct);
             await transaction.CommitAsync(ct);
         }

@@ -1,11 +1,11 @@
 ﻿namespace Shifter.Core.Entities.Timesheets.Enums;
 
 public enum WorkEventStatus
-{    
+{
+    // Work event has been created but not yet scheduled or started
+    Unscheduled,
     // Admin creates or schedules a work event for a user
     Scheduled,
-    // The work event has been created without being scheduled.
-    Created,
     // User starts working on the work event
     Started,
     // User completes the work event and is ready for approval
@@ -14,7 +14,7 @@ public enum WorkEventStatus
     Approved,
     // Admin rejects the work event
     Rejected,
-    // Admin locks the work event to prevent further changes
-    Locked
+    // Admin cancels the work event
+    Cancelled
 }
 

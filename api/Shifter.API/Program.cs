@@ -5,6 +5,7 @@ using Shifter.API.Handlers;
 using Shifter.Infrastructure.Auth;
 using Shifter.Infrastructure.DependencyInjection;
 using Shifter.API.Extensions;
+using Shifter.Infrastructure.Data.Interceptors;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,7 +18,7 @@ builder.Services.AddProblemDetails();
 // Dependency Injection 
 builder.Services.AddShifterServices();
 builder.Services.AddShifterEmailService();
-builder.Services.AddInfrastructureServices();
+builder.Services.AddAuditLogging();
 builder.Services.AddShifterJwt(builder.Configuration);
 
 builder.Services.AddHttpContextAccessor();
@@ -26,8 +27,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddShifterIdentity();
 
 // Database Configuration
-builder.Services.AddDbContext<ShifterDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddInfrastructure();
 
 // Add Authentication Configuration
 builder.Services.AddShifterAuthentication();

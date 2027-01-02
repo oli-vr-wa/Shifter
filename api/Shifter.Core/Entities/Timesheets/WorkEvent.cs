@@ -40,4 +40,8 @@ public class WorkEvent : BaseEntity, IMultiTenant
 
     public Guid CreatedByUserId { get; set; }
     public UserProfile CreatedByUser { get; set; } = null!;
+
+    public DateTime? LockedAt { get; set; }
+    public Guid? LockedByUserId { get; set; }
+    public bool IsLocked => LockedAt.HasValue;
 }

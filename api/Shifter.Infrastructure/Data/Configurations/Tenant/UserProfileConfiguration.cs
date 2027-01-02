@@ -2,7 +2,7 @@
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Shifter.Core.Entities.Tenant;
 
-namespace Shifter.Infrastructure.Configurations.Tenant;
+namespace Shifter.Infrastructure.Data.Configurations.Tenant;
 
 public class UserProfileConfiguration : IEntityTypeConfiguration<UserProfile>
 {
